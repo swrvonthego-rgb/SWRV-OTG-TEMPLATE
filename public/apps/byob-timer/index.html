@@ -2,16 +2,25 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BYOB Timer">
 <meta name="theme-color" content="#0a0a0a">
-<link rel="apple-touch-icon" href="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/BYOB_GOLDEN_LOGO_rlznqa.png">
-<link rel="icon" href="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/BYOB_GOLDEN_LOGO_rlznqa.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="preload" href="fonts/bebas-neue-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="icons/bg-640.webp" as="image" fetchpriority="low">
 <title>BYOB — BE YOUR OWN BODYGUARD</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@300;400;600;700&display=swap');
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/barlow-condensed-400.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-600.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-700.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face{font-family:'Bebas Neue';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/bebas-neue-400.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 :root{
   --red:#ff2d2d;--orange:#ff7a00;--gold:#ffd600;
@@ -22,19 +31,25 @@
   --border:rgba(255,255,255,0.08);
   --ease:cubic-bezier(0.34,1.56,0.64,1);
 }
-html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',sans-serif;color:var(--white);overflow:hidden;touch-action:manipulation;}
+html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',sans-serif;color:var(--white);overflow:hidden;touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}
+button,[onclick],.nav-btn,.video-card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+button{transition:opacity .08s linear,transform .12s ease;}
+button:not(:disabled):active{opacity:.72;}
+input,textarea,select{-webkit-user-select:text;user-select:text;font-size:max(16px,1em);}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important;}}
 
 /* BG */
-.bg-image{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.35;filter:blur(2px);transform:scale(1.05);z-index:0;pointer-events:none;}
+.bg-image{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.35;z-index:0;pointer-events:none;}
 .bg-vignette{position:fixed;inset:0;background:radial-gradient(ellipse at center,transparent 0%,rgba(0,0,0,0.75) 100%);z-index:0;pointer-events:none;}
 .bg-scanlines{position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.08) 3px,rgba(0,0,0,0.08) 4px);z-index:0;pointer-events:none;}
 
 /* APP SHELL */
-.app{max-width:430px;margin:0 auto;display:flex;flex-direction:column;height:100%;position:relative;z-index:2;background:rgba(8,8,8,0.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 0 80px rgba(0,0,0,0.9),inset 0 0 0 1px rgba(255,255,255,0.04);}
+.app{max-width:430px;margin:0 auto;display:flex;flex-direction:column;height:100%;position:relative;z-index:2;background:rgba(8,8,8,0.78);box-shadow:0 0 80px rgba(0,0,0,0.9),inset 0 0 0 1px rgba(255,255,255,0.04);}
 
 /* HEADER */
-.header{padding:16px 18px 12px;background:rgba(0,0,0,0.5);border-bottom:1px solid rgba(255,45,45,0.25);flex-shrink:0;text-align:center;position:relative;}
-.byob-title{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;letter-spacing:0.4em;color:var(--red);text-shadow:0 0 30px rgba(255,45,45,0.5),0 4px 8px rgba(0,0,0,0.8);line-height:1;animation:titleGlow 3s ease-in-out infinite alternate;}
+.header{padding:calc(16px + env(safe-area-inset-top)) 18px 12px;background:rgba(0,0,0,0.5);border-bottom:1px solid rgba(255,45,45,0.25);flex-shrink:0;text-align:center;position:relative;}
+.byob-title{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;letter-spacing:0.4em;color:var(--red);text-shadow:0 0 34px rgba(255,45,45,0.6),0 4px 8px rgba(0,0,0,0.8);line-height:1;}
 @keyframes titleGlow{from{text-shadow:0 0 20px rgba(255,45,45,0.4),0 4px 8px rgba(0,0,0,0.8);}to{text-shadow:0 0 45px rgba(255,45,45,0.8),0 0 80px rgba(255,45,45,0.3),0 4px 8px rgba(0,0,0,0.8);}}
 .byob-sub{font-size:0.58rem;letter-spacing:0.35em;color:var(--dim);margin-top:2px;text-transform:uppercase;}
 .btn-flip{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.6);padding:5px 10px;border-radius:6px;font-family:'Bebas Neue',sans-serif;font-size:0.75rem;letter-spacing:0.1em;cursor:pointer;transition:all 0.2s;}
@@ -125,7 +140,7 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
 
 /* MUSIC DRAWER */
 .timer-layout{position:relative;}
-.music-drawer{position:absolute;bottom:0;left:0;right:0;z-index:50;background:rgba(6,6,6,0.97);border-top:1px solid rgba(255,45,45,0.4);max-height:46px;overflow:hidden;transition:max-height 0.4s cubic-bezier(0.4,0,0.2,1);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}
+.music-drawer{position:absolute;bottom:0;left:0;right:0;z-index:50;background:rgba(6,6,6,0.97);border-top:1px solid rgba(255,45,45,0.4);max-height:46px;overflow:hidden;transition:max-height 0.4s cubic-bezier(0.4,0,0.2,1);}
 .music-drawer.open{max-height:70vh;overflow-y:auto;overflow-x:visible;-webkit-overflow-scrolling:touch;}
 .music-drawer::-webkit-scrollbar{display:none;}
 .music-drawer-handle{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;position:relative;z-index:55;}
@@ -165,7 +180,7 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
 .file-count{font-size:0.65rem;color:var(--dim);margin-top:8px;}
 
 /* NAV */
-.bottom-nav{background:rgba(0,0,0,0.7);border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:100;flex-shrink:0;backdrop-filter:blur(10px);}
+.bottom-nav{background:rgba(0,0,0,0.9);border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:100;flex-shrink:0;}
 .nav-btn{flex:1;padding:14px 0 12px;background:transparent;border:none;color:var(--dim);font-family:'Bebas Neue',sans-serif;font-size:1.05rem;letter-spacing:0.1em;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;position:relative;}
 .nav-btn.active{color:var(--red);}
 .nav-btn.active::after{content:'';position:absolute;top:0;left:20%;right:20%;height:2px;background:var(--red);border-radius:0 0 2px 2px;box-shadow:0 0 8px rgba(255,45,45,0.6);}
@@ -213,7 +228,7 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
 .settings-input-row{display:flex;align-items:center;gap:10px;}
 .settings-input{flex:1;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:12px;color:var(--white);font-size:1rem;font-family:'Bebas Neue',sans-serif;text-align:center;outline:none;}
 .settings-input:focus{border-color:rgba(255,255,255,0.3);background:rgba(255,255,255,0.08);}
-.settings-btn-adj{width:40px;height:40px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:var(--white);font-size:1.3rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;}
+.settings-btn-adj{width:44px;height:44px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:var(--white);font-size:1.3rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;}
 .settings-btn-adj:active{background:rgba(255,255,255,0.15);transform:scale(0.92);}
 .settings-info{font-size:0.6rem;color:var(--dim);margin-top:4px;letter-spacing:0.05em;}
 .settings-btns{display:flex;gap:10px;margin-top:24px;}
@@ -292,7 +307,7 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
 .sw-ctrl-row{display:flex;align-items:center;gap:10px;}
 .sw-ctrl-label{font-family:'Bebas Neue',sans-serif;font-size:0.75rem;letter-spacing:0.2em;color:var(--dim);width:52px;flex-shrink:0;}
 .sw-round-selector{display:flex;align-items:center;gap:8px;}
-.sw-adj{width:32px;height:32px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:var(--white);font-size:1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;transition:all 0.15s;}
+.sw-adj{width:40px;height:40px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:var(--white);font-size:1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;transition:all 0.15s;}
 .sw-adj:active{background:rgba(255,255,255,0.15);transform:scale(0.92);}
 .sw-round-val{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:var(--white);min-width:32px;text-align:center;}
 .sw-loop-btn{padding:5px 12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:16px;color:var(--dim);font-family:'Bebas Neue',sans-serif;font-size:0.7rem;letter-spacing:0.1em;cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;}
@@ -546,7 +561,7 @@ body.rec-on .timer-layout.recording-mode .timer-main{padding-bottom:0;}
 </head>
 <body>
 
-<img src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/IMG_0980_wqsxtn.png" alt="" class="bg-image"/>
+<img src="icons/bg-640.webp" alt="" class="bg-image" decoding="async" width="640" height="640"/>
 <div class="bg-vignette"></div>
 <div class="bg-scanlines"></div>
 <div class="flash" id="flash"></div>
@@ -554,7 +569,7 @@ body.rec-on .timer-layout.recording-mode .timer-main{padding-bottom:0;}
 
 <!-- DONE SCREEN -->
 <div class="done-screen" id="doneScreen">
-  <img src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/BYOB_GOLDEN_LOGO_rlznqa.png" class="done-logo" alt="BYOB"/>
+  <img src="icons/logo-260.webp" class="done-logo" alt="BYOB" width="80" height="80" decoding="async" loading="lazy"/>
   <div class="done-title">WORKOUT COMPLETE</div>
   <div class="done-sub">BE YOUR OWN BODYGUARD</div>
   <div class="done-stats">
@@ -567,7 +582,7 @@ body.rec-on .timer-layout.recording-mode .timer-main{padding-bottom:0;}
 
 <!-- TIP MODAL -->
 <div class="tip-modal" id="tipModal">
-  <img src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/BYOB_GOLDEN_LOGO_rlznqa.png" class="tip-logo" alt="BYOB"/>
+  <img src="icons/logo-260.webp" class="tip-logo" alt="BYOB" width="130" height="130" decoding="async"/>
   <div class="tip-title">DAILY BODYGUARD TIP</div>
   <div class="tip-text" id="tipText"></div>
   <button class="btn-tip" onclick="closeTip()">LET'S WORK</button>
@@ -582,9 +597,9 @@ body.rec-on .timer-layout.recording-mode .timer-main{padding-bottom:0;}
     <div class="settings-group">
       <label class="settings-label">ROUND DURATION (seconds)</label>
       <div class="settings-input-row">
-        <button class="settings-btn-adj" onclick="adjustSetting('fightSec', -5)">−</button>
+        <button class="settings-btn-adj" aria-label="Decrease fight time" onclick="adjustSetting('fightSec', -5)">−</button>
         <input type="number" id="inputFightSec" class="settings-input" min="5" max="300" value="40">
-        <button class="settings-btn-adj" onclick="adjustSetting('fightSec', 5)">+</button>
+        <button class="settings-btn-adj" aria-label="Increase fight time" onclick="adjustSetting('fightSec', 5)">+</button>
       </div>
       <div class="settings-info">Work interval per round</div>
     </div>
@@ -592,9 +607,9 @@ body.rec-on .timer-layout.recording-mode .timer-main{padding-bottom:0;}
     <div class="settings-group">
       <label class="settings-label">REST DURATION (seconds)</label>
       <div class="settings-input-row">
-        <button class="settings-btn-adj" onclick="adjustSetting('restSec', -5)">−</button>
+        <button class="settings-btn-adj" aria-label="Decrease rest time" onclick="adjustSetting('restSec', -5)">−</button>
         <input type="number" id="inputRestSec" class="settings-input" min="5" max="180" value="20">
-        <button class="settings-btn-adj" onclick="adjustSetting('restSec', 5)">+</button>
+        <button class="settings-btn-adj" aria-label="Increase rest time" onclick="adjustSetting('restSec', 5)">+</button>
       </div>
       <div class="settings-info">Rest between rounds</div>
     </div>
@@ -602,9 +617,9 @@ body.rec-on .timer-layout.recording-mode .timer-main{padding-bottom:0;}
     <div class="settings-group">
       <label class="settings-label">ROUNDS PER SET</label>
       <div class="settings-input-row">
-        <button class="settings-btn-adj" onclick="adjustSetting('roundsPerSet', -1)">−</button>
+        <button class="settings-btn-adj" aria-label="Decrease rounds per set" onclick="adjustSetting('roundsPerSet', -1)">−</button>
         <input type="number" id="inputRoundsPerSet" class="settings-input" min="1" max="30" value="10">
-        <button class="settings-btn-adj" onclick="adjustSetting('roundsPerSet', 1)">+</button>
+        <button class="settings-btn-adj" aria-label="Increase rounds per set" onclick="adjustSetting('roundsPerSet', 1)">+</button>
       </div>
       <div class="settings-info">Rounds before big rest</div>
     </div>
@@ -612,9 +627,9 @@ body.rec-on .timer-layout.recording-mode .timer-main{padding-bottom:0;}
     <div class="settings-group">
       <label class="settings-label">NUMBER OF SETS</label>
       <div class="settings-input-row">
-        <button class="settings-btn-adj" onclick="adjustSetting('totalSets', -1)">−</button>
+        <button class="settings-btn-adj" aria-label="Decrease sets" onclick="adjustSetting('totalSets', -1)">−</button>
         <input type="number" id="inputTotalSets" class="settings-input" min="1" max="20" value="10">
-        <button class="settings-btn-adj" onclick="adjustSetting('totalSets', 1)">+</button>
+        <button class="settings-btn-adj" aria-label="Increase sets" onclick="adjustSetting('totalSets', 1)">+</button>
       </div>
       <div class="settings-info">Total workout sets</div>
     </div>
@@ -629,7 +644,7 @@ body.rec-on .timer-layout.recording-mode .timer-main{padding-bottom:0;}
 <div class="app">
   <!-- HEADER -->
   <div class="header">
-    <img src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/BYOB_GOLDEN_LOGO_rlznqa.png" alt="BYOB Logo" style="position:absolute; left:16px; top:50%; transform:translateY(-50%); width:32px; filter:drop-shadow(0 0 10px rgba(255,214,0,0.5));" />
+    <img src="icons/logo-96.webp" width="32" height="32" decoding="async" alt="BYOB Logo" style="position:absolute; left:16px; top:50%; transform:translateY(-50%); width:32px; filter:drop-shadow(0 0 10px rgba(255,214,0,0.5));" />
     <div class="byob-title">B Y O B</div>
     <div class="byob-sub">Be Your Own Bodyguard — HIIT Boxing</div>
     <button class="btn-flip" id="btnFlip" style="font-size:0.7rem;">⇆ FLIP SCREEN</button>
@@ -743,12 +758,12 @@ body.rec-on .timer-layout.recording-mode .timer-main{padding-bottom:0;}
         <!-- BUILT-IN -->
         <div class="music-panel show" id="panelBuiltin">
           <div class="music-controls-row">
-            <button class="btn-mc" onclick="rewindMusic()" title="Previous">⏮</button>
-            <button class="btn-mc play-main" onclick="playMusic()" title="Play">▶</button>
-            <button class="btn-mc" onclick="pauseMusic()" title="Pause">⏸</button>
-            <button class="btn-mc" onclick="stopMusic()" title="Stop">⏹</button>
-            <button class="btn-mc" onclick="nextMusic()" title="Next">⏭</button>
-            <button class="btn-mc" id="btnMute" onclick="toggleMute()" title="Mute">🔊</button>
+            <button class="btn-mc" onclick="rewindMusic()" title="Previous" aria-label="Previous track">⏮</button>
+            <button class="btn-mc play-main" onclick="playMusic()" title="Play" aria-label="Play">▶</button>
+            <button class="btn-mc" onclick="pauseMusic()" title="Pause" aria-label="Pause">⏸</button>
+            <button class="btn-mc" onclick="stopMusic()" title="Stop" aria-label="Stop">⏹</button>
+            <button class="btn-mc" onclick="nextMusic()" title="Next" aria-label="Next track">⏭</button>
+            <button class="btn-mc" id="btnMute" onclick="toggleMute()" title="Mute" aria-label="Mute">🔊</button>
           </div>
         </div>
 
@@ -766,11 +781,11 @@ body.rec-on .timer-layout.recording-mode .timer-main{padding-bottom:0;}
           <div class="player-error" id="ytError"></div>
           <div id="ytPlayerContainer"></div>
           <div class="music-controls-row">
-            <button class="btn-mc" onclick="rewindMusic()">⏮</button>
-            <button class="btn-mc play-main" onclick="playMusic()">▶</button>
-            <button class="btn-mc" onclick="pauseMusic()">⏸</button>
-            <button class="btn-mc" onclick="nextMusic()">⏭</button>
-            <button class="btn-mc" onclick="toggleMute()">🔊</button>
+            <button class="btn-mc" onclick="rewindMusic()" aria-label="Previous track">⏮</button>
+            <button class="btn-mc play-main" onclick="playMusic()" aria-label="Play">▶</button>
+            <button class="btn-mc" onclick="pauseMusic()" aria-label="Pause">⏸</button>
+            <button class="btn-mc" onclick="nextMusic()" aria-label="Next track">⏭</button>
+            <button class="btn-mc" onclick="toggleMute()" aria-label="Mute">🔊</button>
           </div>
           <div class="btn-expand" onclick="expandPlayer('ytPlayerContainer')">⤢ FULL SCREEN</div>
         </div>
@@ -809,11 +824,11 @@ body.rec-on .timer-layout.recording-mode .timer-main{padding-bottom:0;}
             <div class="file-count" id="fileCount">No files selected</div>
           </div>
           <div class="music-controls-row">
-            <button class="btn-mc" onclick="rewindMusic()">⏮</button>
-            <button class="btn-mc play-main" onclick="playMusic()">▶</button>
-            <button class="btn-mc" onclick="pauseMusic()">⏸</button>
-            <button class="btn-mc" onclick="nextMusic()">⏭</button>
-            <button class="btn-mc" onclick="toggleMute()">🔊</button>
+            <button class="btn-mc" onclick="rewindMusic()" aria-label="Previous track">⏮</button>
+            <button class="btn-mc play-main" onclick="playMusic()" aria-label="Play">▶</button>
+            <button class="btn-mc" onclick="pauseMusic()" aria-label="Pause">⏸</button>
+            <button class="btn-mc" onclick="nextMusic()" aria-label="Next track">⏭</button>
+            <button class="btn-mc" onclick="toggleMute()" aria-label="Mute">🔊</button>
           </div>
         </div>
       </div>
@@ -859,9 +874,9 @@ body.rec-on .timer-layout.recording-mode .timer-main{padding-bottom:0;}
           <div class="sw-ctrl-row">
             <div class="sw-ctrl-label">ROUNDS</div>
             <div class="sw-round-selector">
-              <button class="sw-adj" onclick="adjustRounds('sw1',-1)">−</button>
+              <button class="sw-adj" aria-label="Decrease rounds" onclick="adjustRounds('sw1',-1)">−</button>
               <div class="sw-round-val" id="sw1Rounds">3</div>
-              <button class="sw-adj" onclick="adjustRounds('sw1',1)">+</button>
+              <button class="sw-adj" aria-label="Increase rounds" onclick="adjustRounds('sw1',1)">+</button>
               <button class="sw-loop-btn" id="sw1LoopBtn" onclick="toggleLoop('sw1')">LOOP</button>
             </div>
           </div>
@@ -898,9 +913,9 @@ body.rec-on .timer-layout.recording-mode .timer-main{padding-bottom:0;}
           <div class="sw-ctrl-row">
             <div class="sw-ctrl-label">ROUNDS</div>
             <div class="sw-round-selector">
-              <button class="sw-adj" onclick="adjustRounds('sw2',-1)">−</button>
+              <button class="sw-adj" aria-label="Decrease rounds" onclick="adjustRounds('sw2',-1)">−</button>
               <div class="sw-round-val" id="sw2Rounds">3</div>
-              <button class="sw-adj" onclick="adjustRounds('sw2',1)">+</button>
+              <button class="sw-adj" aria-label="Increase rounds" onclick="adjustRounds('sw2',1)">+</button>
               <button class="sw-loop-btn" id="sw2LoopBtn" onclick="toggleLoop('sw2')">LOOP</button>
             </div>
           </div>
@@ -953,28 +968,28 @@ body.rec-on .timer-layout.recording-mode .timer-main{padding-bottom:0;}
     <div class="video-grid">
       <div class="video-card" onclick="alert('Video player coming soon!')">
         <div class="video-thumb">
-          <img class="video-thumb-img" src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/IMG_0980_wqsxtn.png" alt="Stance"/>
+          <img class="video-thumb-img" src="icons/thumb-a.webp" loading="lazy" decoding="async" alt="Stance"/>
           <div class="video-play"><div class="video-play-btn">▶</div></div>
         </div>
         <div class="video-info"><div class="video-title">STANCE & GUARD</div><div class="video-meta">2:45 • FUNDAMENTALS</div></div>
       </div>
       <div class="video-card" onclick="alert('Video player coming soon!')">
         <div class="video-thumb">
-          <img class="video-thumb-img" src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141264/IMG_0190_mpkuxg.png" alt="Jab"/>
+          <img class="video-thumb-img" src="icons/thumb-b.webp" loading="lazy" decoding="async" alt="Jab"/>
           <div class="video-play"><div class="video-play-btn">▶</div></div>
         </div>
         <div class="video-info"><div class="video-title">THE JAB</div><div class="video-meta">3:12 • STRIKING</div></div>
       </div>
       <div class="video-card" onclick="alert('Video player coming soon!')">
         <div class="video-thumb">
-          <img class="video-thumb-img" src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/IMG_0980_wqsxtn.png" alt="Head Movement"/>
+          <img class="video-thumb-img" src="icons/thumb-a.webp" loading="lazy" decoding="async" alt="Head Movement"/>
           <div class="video-play"><div class="video-play-btn">▶</div></div>
         </div>
         <div class="video-info"><div class="video-title">HEAD MOVEMENT</div><div class="video-meta">4:05 • DEFENSE</div></div>
       </div>
       <div class="video-card" onclick="alert('Video player coming soon!')">
         <div class="video-thumb">
-          <img class="video-thumb-img" src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141264/IMG_0190_mpkuxg.png" alt="Combinations"/>
+          <img class="video-thumb-img" src="icons/thumb-b.webp" loading="lazy" decoding="async" alt="Combinations"/>
           <div class="video-play"><div class="video-play-btn">▶</div></div>
         </div>
         <div class="video-info"><div class="video-title">COMBINATIONS</div><div class="video-meta">5:30 • STRIKING</div></div>
@@ -1018,17 +1033,17 @@ body.rec-on .timer-layout.recording-mode .timer-main{padding-bottom:0;}
     </div>
     <div class="section-lbl">RECIPE IDEAS</div>
     <div class="recipe-card">
-      <img class="recipe-thumb" src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141264/IMG_0190_mpkuxg.png" alt="Warrior Bowl"/>
+      <img class="recipe-thumb" width="56" height="56" loading="lazy" decoding="async" src="icons/rthumb-b.webp" alt="Warrior Bowl"/>
       <div><div class="recipe-name">WARRIOR BOWL</div><div class="recipe-desc">Chicken, quinoa, broccoli • 650 kcal</div></div>
       <div class="recipe-arrow">›</div>
     </div>
     <div class="recipe-card">
-      <img class="recipe-thumb" src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/IMG_0980_wqsxtn.png" alt="Recovery Shake"/>
+      <img class="recipe-thumb" width="56" height="56" loading="lazy" decoding="async" src="icons/rthumb-a.webp" alt="Recovery Shake"/>
       <div><div class="recipe-name">RECOVERY SHAKE</div><div class="recipe-desc">Whey, banana, peanut butter • 400 kcal</div></div>
       <div class="recipe-arrow">›</div>
     </div>
     <div class="recipe-card">
-      <img class="recipe-thumb" src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/BYOB_GOLDEN_LOGO_rlznqa.png" alt="Fighter's Oats"/>
+      <img class="recipe-thumb" width="56" height="56" loading="lazy" decoding="async" src="icons/rthumb-c.webp" alt="Fighter's Oats"/>
       <div><div class="recipe-name">FIGHTER'S OATS</div><div class="recipe-desc">Oats, honey, banana, protein • 480 kcal</div></div>
       <div class="recipe-arrow">›</div>
     </div>
@@ -1059,7 +1074,7 @@ body.rec-on .timer-layout.recording-mode .timer-main{padding-bottom:0;}
     
     <div class="habit-input-row" id="habitInputRow" style="display:none;">
       <input type="text" id="newHabitInput" class="habit-input" placeholder="Add a new habit... e.g. '1 Gal Water'" maxlength="40" onkeypress="if(event.key==='Enter') addHabit()"/>
-      <button class="habit-add-btn" onclick="addHabit()">+</button>
+      <button class="habit-add-btn" aria-label="Add habit" onclick="addHabit()">+</button>
     </div>
     
     <div id="habitLoginPrompt" style="text-align:center;padding:20px;background:rgba(255,255,255,0.05);border-radius:12px;margin-bottom:16px;">
@@ -1138,15 +1153,15 @@ let musicSrc='builtin', muted=false, ytPlayer=null, ytReady=false, ytShuffle=tru
 let localTracks=[], localIdx=0, expandedId=null;
 
 const bgMusic=new Audio('https://res.cloudinary.com/dqm5ehvto/video/upload/v1774130933/swrvBIRDSONG_-_TLKRZ_bqydim.mp3');
-bgMusic.loop=true; bgMusic.volume=0.8;
+bgMusic.loop=true; bgMusic.volume=0.8; bgMusic.preload='none';
 const localAudio=new Audio();
 localAudio.addEventListener('ended',()=>{localIdx=(localIdx+1)%localTracks.length;playLocalTrack();});
 
 // YouTube API
-const yt=document.createElement('script');
-yt.src='https://www.youtube.com/iframe_api';
-document.head.appendChild(yt);
+let ytLoading=false;
+function ensureYTApi(){if(ytLoading||ytReady)return;ytLoading=true;const yt=document.createElement('script');yt.src='https://www.youtube.com/iframe_api';yt.onerror=function(){ytLoading=false;};document.head.appendChild(yt);}
 function onYouTubeIframeAPIReady(){ytReady=true;}
+window.addEventListener('load',function(){if('requestIdleCallback' in window)requestIdleCallback(ensureYTApi,{timeout:8000});else setTimeout(ensureYTApi,5000);});
 
 // --- INIT ----------------------------------------------------
 window.addEventListener('DOMContentLoaded',()=>{
@@ -3248,6 +3263,7 @@ function playLocalTrack(){if(localTracks[localIdx]){localAudio.src=localTracks[l
 function loadYT(){
   let v=document.getElementById('ytInput').value.trim();if(!v)return;
   if(!ytReady){
+    ensureYTApi();
     const el=document.getElementById('ytError');
     el.textContent='YouTube player loading… tap LOAD again in a moment.';el.style.display='block';
     setTimeout(loadYT,1500);return;
@@ -3460,7 +3476,7 @@ function stopDrill() {
 // --- HABITS LOGIC ----------------------------------------------
 var myHabits = [];
 function getTodayStr() {
-  return new Date().toLocaleDateString('en-CA', {timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone});
+  const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
 let todayStr = getTodayStr();
 
@@ -3599,12 +3615,26 @@ document.getElementById('btnFlip').addEventListener('click',function(){
 });
 </script>
 
+<script>
+// Offline-capable app shell + home-screen shortcuts
+(function(){
+  try{const q=new URLSearchParams(location.search);if(q.get('action')==='scan'){window.addEventListener('DOMContentLoaded',function(){const b=document.querySelectorAll('.nav-btn')[2];if(b)switchTab('diet',b);});}}catch(e){}
+  if(!('serviceWorker' in navigator))return;
+  const ok=location.protocol==='https:'||(location.hostname==='localhost'&&/[?&]sw=1/.test(location.search));
+  if(!ok)return;
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+})();
+</script>
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, signInWithPopup, GoogleAuthProvider, OAuthProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-
-window.addEventListener('load',function(){
+// Firebase (~690 KB) is loaded only after the app is up and the browser is idle, so the timer is interactive immediately.
+const FB='https://www.gstatic.com/firebasejs/10.12.0/';
+let fbPromise=null;
+function fbInit(){
+  if(fbPromise)return fbPromise;
+  fbPromise=(async function(){
+  const [{ initializeApp },
+         { getAuth, signInWithPopup, GoogleAuthProvider, OAuthProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged },
+         { getFirestore, doc, setDoc, getDoc }] = await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-auth.js'),import(FB+'firebase-firestore.js')]);
   const firebaseConfig = {
     apiKey:"AIzaSyBhuI7I_R7d07xoJEOb48yvVqW31fNg_rE",
     authDomain:"gen-lang-client-0040180979.firebaseapp.com",
@@ -3724,7 +3754,7 @@ window.addEventListener('load',function(){
       document.getElementById('userName').textContent=user.displayName||'BYOB Fighter';
       document.getElementById('userEmail').textContent=user.email||'';
       const av=document.getElementById('userAvatar');
-      if(user.photoURL){ av.src=user.photoURL; av.style.display='block'; }else av.src='https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/BYOB_GOLDEN_LOGO_rlznqa.png';
+      if(user.photoURL){ av.src=user.photoURL; av.style.display='block'; }else av.src='icons/logo-96.webp';
       try{await setDoc(doc(db, `users/${user.uid}/settings/core`), {updatedAt:new Date().toISOString()},{merge:true});}catch(e){}
       if(typeof window.loadHabits === 'function') window.loadHabits();
     }else{
@@ -3740,7 +3770,15 @@ window.addEventListener('load',function(){
       }
     }
   });
+  })().catch(function(e){fbPromise=null;console.warn('Sign-in is unavailable offline',e);});
+  return fbPromise;
+}
+// Buttons pressed before Firebase has loaded wait for it, then run the real handler.
+['doGoogleSignIn','doAppleSignIn','doEmailSignIn','doEmailSignUp','doSignOut'].forEach(function(n){
+  window[n]=function(){const stub=window[n];return fbInit().then(function(){if(window[n]!==stub)window[n]();});};
 });
+function fbIdle(){ if('requestIdleCallback' in window)requestIdleCallback(fbInit,{timeout:5000}); else setTimeout(fbInit,3000); }
+if(document.readyState==='complete')fbIdle(); else window.addEventListener('load',fbIdle);
 </script>
 </body>
 </html>
