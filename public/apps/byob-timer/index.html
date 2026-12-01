@@ -1502,6 +1502,10 @@ const CAM_Q={
   '4k':{long:3840,short:2160,bps:24000000,label:'4K'}
 };
 const CAM_ORDER=['720','1080','4k'];
+// Sizes the timer-overlay recording can use. The app picks the highest one this phone can hold at the chosen frame rate.
+const RUNGS={'1080':{long:1920,short:1080,bps:7000000,label:'1080p'},'720':{long:1280,short:720,bps:4000000,label:'720p'},'540':{long:960,short:540,bps:2500000,label:'540p'}};
+const RUNG_ORDER=['1080','720','540'];
+function rungLadder(key){return key==='720'?['720','540']:RUNG_ORDER.slice();}
 const AUDIO_C={echoCancellation:false,noiseSuppression:false,autoGainControl:true};
 const IS_IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let REC_CAP=(IS_IOS?300:800)*1048576;
@@ -1524,7 +1528,7 @@ let fpsCount=0,fpsStamp=0,fpsLive=0,camLive=0,presented=null,presentedStamp=null
 let recFrames=0,recStartPerf=0,recTimerInt=null,canvasRecorder=null,recMeta=null,recTrack=null;
 let wakeLock=null,flushInt=null;
 let capMode=null,overlayRec=lsGet('byob_overlay','1')!=='0';
-let nativePreview=false,totalDrawn=0,hudInt=null,overlayForce=false,benchFps=0;
+let nativePreview=false,totalDrawn=0,hudInt=null,overlayForce=false,benchFps=0,overlayRung=null,outRung='1080',rungAnnounced=false;
 
 function camEl(id){return document.getElementById(id);}
 function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
@@ -1692,15 +1696,18 @@ function initCanvases(){
   hudCtx=hudCanvas.getContext('2d');
 }
 
-function computeOutput(){
-  if(isRecording||!recCanvas)return;
+function computeOutput(force){
+  if((isRecording&&!force)||!recCanvas)return;
   const v=camEl('recordingCamera');
   const camLong=Math.max(v.videoWidth||camInfo.w,v.videoHeight||camInfo.h)||CAM_Q[camQ].long;
   let key=camQ;
   while(key!=='720'&&CAM_Q[key].long>camLong*1.05)key=CAM_ORDER[CAM_ORDER.indexOf(key)-1];
   outQ=key;
-  const q=CAM_Q[key==='4k'?'1080':key];
-  outLandscape=window.innerWidth>window.innerHeight;
+  const ladder=rungLadder(key);
+  let rk=overlayRung&&ladder.indexOf(overlayRung)>-1?overlayRung:ladder[0];
+  outRung=rk;
+  const q=RUNGS[rk];
+  if(!isRecording)outLandscape=window.innerWidth>window.innerHeight;
   const W=outLandscape?q.long:q.short,H=outLandscape?q.short:q.long;
   const f=Math.round(camInfo.fps||camFps);
   outFps=Math.max(30,Math.min(camFps,f||camFps));
@@ -1712,12 +1719,8 @@ function computeOutput(){
   recCtx.imageSmoothingEnabled=true;recCtx.imageSmoothingQuality='medium';
 }
 
-// The timer overlay needs every frame copied through a canvas, which is only smooth up to 1080p at 30 fps on a phone.
-function overlayAllowed(){
-  const q=camStream?outQ:camQ;
-  const f=camStream&&camInfo.fps?Math.round(camInfo.fps):camFps;
-  return q!=='4k'&&f<=31&&camFps<=30;
-}
+// The timer overlay is burned in through a canvas, which is only practical at 30 fps; 60 fps records straight from the camera.
+function overlayAllowed(){return camFps<=30;}
 
 function notifyActual(){
   if(outQ!==camQ)camToast(CAM_Q[camQ].label+' is not available on this camera. Using '+CAM_Q[outQ].label+'.',6000);
@@ -1791,8 +1794,14 @@ function drawFrame(v,meta){
     presentedStamp=presented;
     if(isRecording&&recMeta&&!recMeta.raw&&!recMeta.choppy){
       const goal=Math.min(camFps,30);
-      if(fpsLive<goal*0.7){if(++recMeta.slowSecs>=3){recMeta.choppy=true;nxToast('The timer overlay is slowing this phone down. Finish this clip; the next one will use plain-camera mode for smooth video.',9000);}}
-      else recMeta.slowSecs=0;
+      if(fpsLive<goal*0.8){
+        if(++recMeta.slowSecs>=3){
+          recMeta.slowSecs=0;
+          const lower=nextLowerRung();
+          if(lower&&!recMeta.rolling){rollToRung(recMeta,lower);}
+          else if(!recMeta.rolling){recMeta.choppy=true;nxToast('The timer overlay is slowing this phone down even at the smallest size. Finish this clip; the next one will use plain-camera mode.',9000);}
+        }
+      }else recMeta.slowSecs=0;
     }
     fpsCount=0;fpsStamp=now;updateStat();
   }
@@ -1834,7 +1843,7 @@ function watchdog(){
 
 function updateStat(){
   const e=camEl('camStat');if(!e)return;
-  e.textContent=CAM_Q[outQ].label+(outLandscape?' LANDSCAPE':' PORTRAIT')+' · '+(nativePreview&&camLive?camLive:fpsLive)+' FPS'+(nativePreview||(isRecording&&recMeta&&recMeta.raw)?' · CAMERA ONLY':'')+(!nativePreview&&camLive&&camLive>fpsLive+2?' (CAM '+camLive+')':'');
+  e.textContent=(nativePreview||(isRecording&&recMeta&&recMeta.raw)?CAM_Q[outQ].label:RUNGS[outRung].label)+(outLandscape?' LANDSCAPE':' PORTRAIT')+' · '+(nativePreview&&camLive?camLive:fpsLive)+' FPS'+(nativePreview||(isRecording&&recMeta&&recMeta.raw)?' · CAMERA ONLY':'')+(!nativePreview&&camLive&&camLive>fpsLive+2?' (CAM '+camLive+')':'');
 }
 
 // ----- UI sync -----
@@ -1856,7 +1865,7 @@ function syncChips(){
   const a=camEl('chipAuto');if(a){a.classList.toggle('on',autoRec);a.textContent=autoRec?'AUTO-REC ON':'AUTO-REC OFF';}
   const mc=camEl('chipMic');if(mc){mc.classList.toggle('on',micOn&&!(micBlocked&&!micStream));mc.classList.toggle('dim',micBlocked&&!micStream);mc.textContent=(micBlocked&&!micStream)?'MIC BLOCKED':(micOn?'MIC ON':'MIC OFF');}
   refreshPreviewMode();
-  const o=camEl('chipOverlay');if(o){const al=overlayAllowed();o.classList.toggle('on',overlayRec&&al);o.classList.toggle('dim',!al);o.textContent=!overlayRec?'OVERLAY OFF':(al?'OVERLAY ON':'OVERLAY OFF (4K/60)');}
+  const o=camEl('chipOverlay');if(o){const al=overlayAllowed();o.classList.toggle('on',overlayRec&&al);o.classList.toggle('dim',!al);o.textContent=!overlayRec?'OVERLAY OFF':(al?(capMode&&capMode!=='raw'&&overlayRung&&overlayRung!==rungLadder(outQ)[0]?'OVERLAY ON · '+RUNGS[overlayRung].label:'OVERLAY ON'):'OVERLAY OFF (60 FPS)');}
 }
 function syncUi(){
   const rb=camEl('btnRecord');
@@ -1933,7 +1942,7 @@ async function restartCamera(){
 }
 
 function closeCamera(){
-  camSession++;camBusy=false;capMode=null;overlayForce=false;setNativePreview(false);teardownMix();
+  camSession++;camBusy=false;capMode=null;overlayRung=null;rungAnnounced=false;overlayForce=false;setNativePreview(false);teardownMix();
   if(isRecording)stopRecording();
   stopLoop();
   dropStream(camStream);camStream=null;
@@ -2054,67 +2063,69 @@ async function captureWorks(mode){
 }
 // Run a real recorder for a few seconds and see whether the overlay still draws at the chosen frame rate on this phone.
 async function overlayHoldsRate(mode){
-  if(lsGet('byob_bench','1')==='0')return true;
   const goal=Math.min(camFps,30);
-  let st=null,rec=null,pv=null;
+  let st=null,rec=null;
   try{st=mode==='rate'?recCanvas.captureStream(Math.max(60,outFps*2)):recCanvas.captureStream();}catch(e){return true;}
   try{
     const mt=pickMime().type;
-    rec=mt?new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:CAM_Q[outQ].bps}):new MediaRecorder(st);
+    rec=mt?new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:RUNGS[outRung].bps}):new MediaRecorder(st);
     rec.ondataavailable=()=>{};
     rec.start(1000);
   }catch(e){try{st.getTracks().forEach(t=>t.stop());}catch(_){}return true;}
-  // Count the frames the captured stream actually emits (not just how often we draw), the same thing the recorder receives.
-  let emitted=0,counting=false,useEmitted=false;
-  try{
-    pv=document.createElement('video');pv.muted=true;pv.playsInline=true;pv.setAttribute('playsinline','');
-    pv.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;';
-    document.body.appendChild(pv);pv.srcObject=st;
-    if('requestVideoFrameCallback' in pv){
-      useEmitted=true;
-      const tick=()=>{if(!pv)return;if(counting)emitted++;pv.requestVideoFrameCallback(tick);};
-      pv.requestVideoFrameCallback(tick);
-    }
-    await playSafe(pv,1500);
-  }catch(e){useEmitted=false;}
-  await sleep(700);
+  await sleep(600);
   const f0=totalDrawn,t0=performance.now();
-  counting=true;
-  await sleep(2500);
-  counting=false;
-  const dt=(performance.now()-t0)/1000;
-  const drawn=(totalDrawn-f0)/dt;
-  const fps=useEmitted&&emitted>0?Math.min(drawn,emitted/dt):drawn;
+  await sleep(1700);
+  const fps=(totalDrawn-f0)*1000/(performance.now()-t0);
   try{rec.stop();}catch(e){}
-  try{pv.srcObject=null;pv.remove();pv=null;}catch(e){}
   try{st.getTracks().forEach(t=>t.stop());}catch(e){}
   benchFps=Math.round(fps);
-  return fps>=goal*0.75;
+  return fps>=goal*0.88;
+}
+function announceRung(rk,top){
+  if(rungAnnounced)return;
+  if(camQ==='4k'){rungAnnounced=true;nxToast('The timer overlay is recorded at up to '+RUNGS[rk].label+'. Switch OVERLAY off for full 4K without the timer.',8000);return;}
+  if(rk!==top){rungAnnounced=true;nxToast('To hold '+Math.min(camFps,30)+' fps with the timer on, this phone records the overlay at '+RUNGS[rk].label+'.',8000);}
 }
 async function probeCapture(sess){
   if(!recCanvas)return;
-  capMode=null;
+  capMode=null;overlayRung=null;
+  computeOutput(true);
   refreshPreviewMode();
   if(!overlayRec||!overlayAllowed())return;
+  const ladder=rungLadder(outQ);
+  const skipBench=overlayForce||lsGet('byob_bench','1')==='0';
+  let flowed=false;
   for(const m of ['auto','rate']){
-    if(sess!==camSession||!camMode||!camStream)return;
-    if(await captureWorks(m)){
-      if(sess!==camSession)return;
-      if(!overlayForce&&!(await overlayHoldsRate(m))){
-        if(sess!==camSession||isRecording)return;
-        capMode='raw';
-        nxToast('This phone cannot hold '+Math.min(camFps,30)+' fps with the timer overlay ('+benchFps+' fps in a test), so recordings use the plain camera to stay smooth. Tap OVERLAY to force it on.',9000);
-        refreshPreviewMode();syncChips();
-        return;
+    if(sess!==camSession||!camMode||!camStream||isRecording)return;
+    overlayRung=ladder[0];computeOutput(true);
+    if(!(await captureWorks(m)))continue;
+    flowed=true;
+    if(sess!==camSession)return;
+    if(skipBench){capMode=m;refreshPreviewMode();syncChips();return;}
+    let best=null;
+    for(const rk of ladder){
+      if(sess!==camSession||isRecording)return;
+      overlayRung=rk;computeOutput(true);
+      if(await overlayHoldsRate(m)){
+        if(sess!==camSession)return;
+        capMode=m;announceRung(rk,ladder[0]);refreshPreviewMode();syncChips();return;
       }
-      if(sess===camSession){capMode=m;refreshPreviewMode();}
-      return;
+      if(!best||benchFps>best.fps)best={rk:rk,fps:benchFps};
     }
+    // No size passed the strict test. If the best one is still close, keep the overlay at that size instead of giving it up.
+    if(best&&best.fps>=Math.min(camFps,30)*0.7){
+      overlayRung=best.rk;computeOutput(true);
+      capMode=m;rungAnnounced=true;
+      nxToast('This phone reaches about '+best.fps+' fps with the timer overlay at '+RUNGS[best.rk].label+'. Recording at that size; if it struggles the app will step down further.',9000);
+      refreshPreviewMode();syncChips();return;
+    }
+    break;
   }
   if(sess!==camSession)return;
+  overlayRung=null;computeOutput(true);
   capMode='raw';
-  refreshPreviewMode();
-  if(overlayRec)camToast('This browser cannot record the timer overlay. Recording the plain camera instead.',8000);
+  refreshPreviewMode();syncChips();
+  if(overlayRec)nxToast(flowed?'This phone cannot record the timer overlay smoothly at any size, so recordings use the plain camera. Tap OVERLAY to force it on.':'This browser cannot record the timer overlay. Recording the plain camera instead.',9000);
 }
 function toggleOverlay(){
   if(isRecording)return;
@@ -2277,7 +2288,7 @@ async function startRecording(){
     // Never start recording while the self-test is still loading the phone: that is what makes frames drop at record start.
     if(probePromise&&capMode===null&&overlayRec&&overlayAllowed()){
       camToast('Checking this phone before recording…',3000);
-      await Promise.race([probePromise,sleep(7000)]);
+      await Promise.race([probePromise,sleep(12000)]);
       if(isRecording||!camStream)return false;
     }
     await ensureAudioRunning();
@@ -2292,34 +2303,37 @@ function startRecordingNow(){
   if(!v.videoWidth){camToast('The camera is not ready yet.');return false;}
   computeOutput();
   const q=CAM_Q[outQ];
+  const rungNow=outRung;
   const rawReason=!overlayRec?'off':(capMode==='raw'?'unsupported':(!overlayAllowed()?'quality':''));
   const raw=rawReason!=='';
-  let out=null;
-  recTrack=null;
-  try{
+  const makeOut=()=>{
+    let o=null;recTrack=null;
     if(raw){
-      out=new MediaStream(camStream.getVideoTracks());
+      o=new MediaStream(camStream.getVideoTracks());
     }else{
       // Sample faster than the camera so every camera frame is captured once; a canvas only emits when it changed.
-      out=capMode==='rate'?recCanvas.captureStream(Math.max(60,outFps*2)):recCanvas.captureStream();
-      recTrack=out.getVideoTracks()[0]||null;
+      o=capMode==='rate'?recCanvas.captureStream(Math.max(60,outFps*2)):recCanvas.captureStream();
+      recTrack=o.getVideoTracks()[0]||null;
     }
-  }catch(e){camToast('Recording is not supported in this browser.');return false;}
-  try{
-    const at=(mixer&&mixer.dest&&mixer.ctx.state==='running')?(mixer.dest.stream.getAudioTracks()[0]||null):null;
-    if(at)out.addTrack(at);
-    else if(micStream)micStream.getAudioTracks().filter(t=>t.readyState==='live').forEach(t=>out.addTrack(t));
-  }catch(e){}
+    try{
+      const at=(mixer&&mixer.dest&&mixer.ctx.state==='running')?(mixer.dest.stream.getAudioTracks()[0]||null):null;
+      if(at)o.addTrack(at);
+      else if(micStream)micStream.getAudioTracks().filter(t=>t.readyState==='live').forEach(t=>o.addTrack(t));
+    }catch(e){}
+    return o;
+  };
+  let out=null;
+  try{out=makeOut();}catch(e){camToast('Recording is not supported in this browser.');return false;}
   const pick=pickMime();
-  const bps=Math.round(q.bps*(outFps>45?1.5:1));
-  const label=raw?(camInfo.w+'x'+camInfo.h+(camInfo.fps?' @'+Math.round(camInfo.fps):'')):CAM_Q[outQ].label;
-  const meta={q:outQ,label:label,raw:raw,rawReason:rawReason,choppy:false,slowSecs:0,fps:outFps,landscape:outLandscape,dur:0,frames:0,mime:'',chunks:[],bytes:0,total:0,parts:[],rolling:false,p0:null,p1:null,done:false,forceT:null,state:'recording',segT0:0,stopPerf:0};
+  const bps0=raw?Math.round(q.bps*(outFps>45?1.5:1)):RUNGS[rungNow].bps;
+  const label=raw?(camInfo.w+'x'+camInfo.h+(camInfo.fps?' @'+Math.round(camInfo.fps):'')):RUNGS[rungNow].label;
+  const meta={q:outQ,label:label,raw:raw,rawReason:rawReason,choppy:false,slowSecs:0,fps:outFps,landscape:outLandscape,dur:0,frames:0,mime:'',chunks:[],bytes:0,total:0,parts:[],rolling:false,p0:null,p1:null,done:false,forceT:null,state:'recording',segT0:0,stopPerf:0,nextRung:null,bps:bps0,vtrack:recTrack};
   recMeta=meta;
-  const vtrack=recTrack;
+  meta.remake=()=>{try{if(meta.vtrack)meta.vtrack.stop();}catch(e){}out=makeOut();meta.vtrack=recTrack;};
   // One recorder per "part": when memory gets tight the current part is saved and a new recorder continues on the same stream.
   meta.build=()=>{
     let r=null;const m=pick.type;
-    try{r=m?new MediaRecorder(out,{mimeType:m,videoBitsPerSecond:bps,audioBitsPerSecond:128000}):new MediaRecorder(out);}
+    try{r=m?new MediaRecorder(out,{mimeType:m,videoBitsPerSecond:meta.bps,audioBitsPerSecond:128000}):new MediaRecorder(out);}
     catch(e){try{r=new MediaRecorder(out);}catch(e2){return null;}}
     meta.mime=r.mimeType||m||'video/webm';
     meta.chunks=[];meta.bytes=0;meta.segT0=performance.now();
@@ -2328,7 +2342,7 @@ function startRecordingNow(){
       meta.chunks.push(e.data);meta.bytes+=e.data.size;meta.total+=e.data.size;
       if(meta.bytes>REC_CAP&&isRecording&&recMeta===meta&&!meta.rolling)rollSegment(meta);
     };
-    r.onstop=()=>onRecorderStop(meta,vtrack);
+    r.onstop=()=>onRecorderStop(meta);
     r.onerror=()=>{camToast('Recording error. Stopping.');try{stopRecording();}catch(e){}};
     return r;
   };
@@ -2338,12 +2352,25 @@ function startRecordingNow(){
   try{rec.start(1000);}catch(e){camToast('Could not start recording.');recMeta=null;return false;}
   canvasRecorder=rec;
   isRecording=true;autoRecArmed=false;
-  if(raw)camToast(rawReason==='off'?'Overlay is off: recording the plain camera. The on-screen timer is not saved in the video.':rawReason==='quality'?'Recording straight from the camera so '+CAM_Q[outQ].label+(camFps>30?' at '+camFps+' fps':'')+' stays smooth. The on-screen timer is not saved in the video (the overlay is for up to 1080p at 30 fps).':'Recording the plain camera (no timer overlay) on this device.',6000);
+  if(raw)camToast(rawReason==='off'?'Overlay is off: recording the plain camera. The on-screen timer is not saved in the video.':rawReason==='quality'?'Recording straight from the camera so '+CAM_Q[outQ].label+(camFps>30?' at '+camFps+' fps':'')+' stays smooth. The on-screen timer is not saved in the video (the timer overlay works at 30 fps).':'Recording the plain camera (no timer overlay) on this device.',6000);
   clearInterval(recTimerInt);recTimerInt=setInterval(updateRecClock,250);updateRecClock();
   syncUi();
   return true;
 }
 
+function nextLowerRung(){
+  const i=RUNG_ORDER.indexOf(outRung);
+  return i>=0&&i<RUNG_ORDER.length-1?RUNG_ORDER[i+1]:null;
+}
+// The phone cannot hold the frame rate at this size: save this part and continue at the next size down.
+function rollToRung(meta,rk){
+  const rec=canvasRecorder;
+  if(!rec||meta.rolling)return false;
+  meta.rolling=true;meta.nextRung=rk;
+  nxToast('Dropping the timer overlay to '+RUNGS[rk].label+' to hold your frame rate. Saving this part and continuing.',7000);
+  try{rec.stop();}catch(e){meta.rolling=false;meta.nextRung=null;return false;}
+  return true;
+}
 function rollSegment(meta){
   const rec=canvasRecorder;
   if(!rec||meta.rolling)return;
@@ -2351,10 +2378,17 @@ function rollSegment(meta){
   nxToast('Saving part '+(meta.parts.length+1)+' to protect your phone\'s memory. Recording continues.',5000);
   try{rec.stop();}catch(e){meta.rolling=false;}
 }
-function onRecorderStop(meta,vtrack){
+function onRecorderStop(meta){
+  const vtrack=meta.vtrack;
   if(meta.rolling&&isRecording&&recMeta===meta){
     meta.rolling=false;
     const part={chunks:meta.chunks,mime:meta.mime,t0:meta.segT0,t1:performance.now()};
+    if(meta.nextRung){
+      overlayRung=meta.nextRung;meta.nextRung=null;
+      try{computeOutput(true);}catch(e){}
+      meta.label=RUNGS[outRung].label;meta.bps=RUNGS[outRung].bps;
+      try{meta.remake();}catch(e){}
+    }
     const next=meta.build();
     let started=false;
     if(next){try{next.start(1000);canvasRecorder=next;started=true;}catch(e){}}
@@ -2439,7 +2473,7 @@ async function finishRecording(meta){
         note+='The timer overlay made this phone drop to about '+Math.round(avg)+' fps, so the next recordings use plain-camera mode (smooth, no overlay). Turn OVERLAY back on to try again. ';
       }
     }else{
-      note=meta.rawReason==='quality'?'Recorded straight from the camera so '+meta.label+' stays smooth. The timer overlay is only available up to 1080p at 30 fps.':meta.rawReason==='off'?'Recorded in plain-camera mode (overlay is off).':'Recorded without the timer overlay because this browser could not record the overlay.';
+      note=meta.rawReason==='quality'?'Recorded straight from the camera so '+meta.label+' stays smooth. The timer overlay works at 30 fps.':meta.rawReason==='off'?'Recorded in plain-camera mode (overlay is off).':'Recorded without the timer overlay because this browser could not record the overlay.';
     }
     const idx=meta.parts.length+1;
     if(meta.parts.length)note+='This workout was saved in '+idx+' parts to protect your phone\'s memory. The earlier parts are listed below and in MY VIDEOS. ';
