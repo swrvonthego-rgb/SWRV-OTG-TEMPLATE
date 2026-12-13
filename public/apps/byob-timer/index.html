@@ -1591,7 +1591,7 @@ function camToast(t,ms){
 }
 function camErrorHelp(e){
   const n=(e&&e.name)||'';
-  if(!window.isSecureContext)return ['<b>The camera needs a secure page.</b><br>Open https://swrvonthego.pro/apps/byob-timer/ directly.',[['CLOSE','closeCamera()']]];
+  if(!window.isSecureContext)return ['<b>The camera needs a secure page.</b><br>Open https://byob.swrvonthego.pro directly.',[['CLOSE','closeCamera()']]];
   if(n==='NotAllowedError'||n==='SecurityError'||n==='PermissionDeniedError'){
     const framed=window.top!==window.self?'<br>This page is embedded in another page. Open it directly instead.':'';
     return ['<b>Camera is blocked for this site.</b><br>iPhone Safari: tap the <b>aA</b> or page-settings icon in the address bar, choose <b>Website Settings</b>, set <b>Camera</b> and <b>Microphone</b> to <b>Allow</b>, then tap TRY AGAIN.'+framed,[['TRY AGAIN','startCamera()'],['CLOSE','closeCamera()']]];

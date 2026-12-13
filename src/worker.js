@@ -26,6 +26,7 @@ const ALLOWED_ORIGINS = new Set([
   'https://www.swrvonthego.pro',
   'https://swrv-otg-template.swrvonthego.workers.dev',
   'https://app.swrvonthego.pro',
+  'https://byob.swrvonthego.pro',
   'https://swrv-portal.pages.dev',
 ]);
 
@@ -711,6 +712,20 @@ export default {
   async fetch(request, env, ctx) {
     env = await withStoredConfig(env);
     const url = new URL(request.url);
+
+    // ── BYOB TIMER SUBDOMAIN ────────────────────────────────────
+    // byob.swrvonthego.pro serves the BYOB Timer app at its root. Static files
+    // come from /apps/byob-timer/ (so _headers cache rules still apply); /api/*
+    // falls through to the normal handlers below.
+    if (url.hostname === 'byob.swrvonthego.pro' && !url.pathname.startsWith('/api/')) {
+      const target = new URL(request.url);
+      if (target.pathname.startsWith('/apps/byob-timer/')) {
+        target.pathname = target.pathname.slice('/apps/byob-timer'.length) || '/';
+        return Response.redirect(target.toString(), 301);
+      }
+      target.pathname = '/apps/byob-timer' + target.pathname;
+      return env.ASSETS.fetch(new Request(target, request));
+    }
 
     // ── SUPPORT PAGE ────────────────────────────────────────────
     // Dedicated, publicly available support URL (App Store requirement:

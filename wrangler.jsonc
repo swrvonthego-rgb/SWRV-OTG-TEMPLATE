@@ -8,7 +8,9 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    // The homepage request must reach the Worker so byob.swrvonthego.pro can serve the BYOB Timer at its root.
+    "run_worker_first": true
   },
   "r2_buckets": [
     { "binding": "UPLOADS", "bucket_name": "swrv-uploads" }
