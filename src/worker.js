@@ -786,7 +786,7 @@ export default {
       '/test':        'https://swrvonthego.pro/?roadmap=start',
       '/roadmap-test':'https://swrvonthego.pro/?roadmap=start',
       // External products
-      '/bible':       'https://swrv-on-bs-bible.swrvonthego.workers.dev/',
+      '/bible':       'https://bible.swrvonthego.pro/',
       '/patrol':      'https://spa-patrol.swrvonthego.workers.dev/',
       '/patrol-app':  'https://spa-patrol.swrvonthego.workers.dev/app',
     };
