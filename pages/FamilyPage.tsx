@@ -16,7 +16,7 @@ const FAMILY_PRODUCTS = [
     tagline: 'The Word — without the whitewash.',
     description: 'A free, historically accurate Bible web app with original canon translations, the Book of Enoch, and Dead Sea Scrolls documentation.',
     icon: <BookOpen size={28} strokeWidth={1.5} />,
-    href: 'https://swrv-on-bs-bible.swrvonthego.workers.dev/',
+    href: 'https://bible.swrvonthego.pro/',
     external: true,
   },
   {
