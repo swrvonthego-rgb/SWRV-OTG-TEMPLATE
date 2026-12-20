@@ -3529,7 +3529,11 @@ async function handleIntakeSubmit(request, env) {
 
   let body = null;
   try {
-    body = await request.json();
+    // An empty or non-JSON body is junk traffic, not a lead: answer 400 quietly (no owner alert).
+    body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return new Response(JSON.stringify({ ok: false, error: 'Empty request.' }), { status: 400, headers: jsonHeaders(request) });
+    }
     const { path, pathLabel, answers, name, email, phone, brief, serviceName } = body;
     if (!String(name || '').trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim())) {
       return new Response(JSON.stringify({ ok: false, error: 'Name and a valid email are required.' }), { status: 400, headers: jsonHeaders(request) });
