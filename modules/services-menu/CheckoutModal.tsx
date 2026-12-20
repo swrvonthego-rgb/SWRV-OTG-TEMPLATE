@@ -1,14 +1,16 @@
+import { ScrollHint } from './ScrollHint';
 import React, { useEffect, useMemo, useState } from 'react';
 import { X, Lock, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
-  format, addMonths, subMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek,
+  format, addDays, addMonths, subMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek,
   eachDayOfInterval, isSameMonth, isSameDay, isBefore, startOfToday,
 } from 'date-fns';
 import { buildIntakeQuestions, type Question } from '../../intake.config';
-import { SERVICES, ADD_ONS, checkoutTotal } from '../../site.config';
+import { SERVICES, ADD_ONS, checkoutTotal, MUSIC_VIDEO_PRICING, quoteMusicOrder } from '../../site.config';
 import { buildAgreement, AGREEMENT_VERSION } from '../../agreement.config';
 import { SignaturePad } from '../../components/SignaturePad';
 import { IntakeFields, FIELD_STYLE, firstMissing, toIntakePayload, type Answers } from '../../components/IntakeFields';
+import './checkout.css';
 
 export interface CheckoutService {
   id: string;
@@ -26,6 +28,241 @@ const Gold = '#c8a84b';
 const Orange = '#FF4D00';
 
 type Step = 'date' | 'intake' | 'details';
+
+const money = (n: number) => `$${n.toLocaleString(undefined, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+
+// Every music card opens the same one-screen order builder — only the
+// starting numbers change (song-only, video-only, or both).
+const MUSIC_PRESETS: Record<string, { songs: number; videos: number }> = {
+  'song-production-intro': { songs: 1, videos: 0 },
+  'music-video-intro': { songs: 0, videos: 1 },
+  'song-video-bundle': { songs: 1, videos: 1 },
+  'music-video-order': { songs: 1, videos: 0 },
+};
+
+const Stepper: React.FC<{
+  label: string; sub: string; value: number;
+  onChange: (n: number) => void; min?: number; max?: number;
+}> = ({ label, sub, value, onChange, min = 0, max = MUSIC_VIDEO_PRICING.maxPerType }) => (
+  <div className="co-step">
+    <div>
+      <p className="co-step-label">{label}</p>
+      <p className="co-step-sub">{sub}</p>
+    </div>
+    <div className="co-step-controls">
+      <button type="button" aria-label={`One fewer ${label}`} disabled={value <= min}
+        onClick={() => onChange(Math.max(min, value - 1))} className="co-round co-round-less">−</button>
+      <span className="co-count" aria-live="polite">{value}</span>
+      <button type="button" aria-label={`One more ${label}`} disabled={value >= max}
+        onClick={() => onChange(Math.min(max, value + 1))} className="co-round co-round-more">+</button>
+    </div>
+  </div>
+);
+
+// Songs & music videos, priced by quantity. One screen: two steppers, the
+// live total, name/email, sign, pay 50%. Creative details come after
+// payment, so nothing slows the sale down.
+function MusicOrderCheckout({ service, preset, onClose }: {
+  service: (typeof SERVICES)[number];
+  preset: { songs: number; videos: number };
+  onClose: () => void;
+}) {
+  const [songs, setSongs] = useState(preset.songs);
+  const [videos, setVideos] = useState(preset.videos);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [signature, setSignature] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [showFullAgreement, setShowFullAgreement] = useState(false);
+
+  const quote = quoteMusicOrder(songs, videos);
+  const empty = quote.total <= 0;
+  const totalCents = Math.round(quote.total * 100);
+  const depositCents = Math.round(quote.deposit * 100);
+  const quantityLabel = [
+    songs ? `${songs} song${songs === 1 ? '' : 's'}` : '',
+    videos ? `${videos} music video${videos === 1 ? '' : 's'}` : '',
+  ].filter(Boolean).join(' + ');
+
+  // Same builder the Worker uses, so what the client signs is what's saved.
+  const agreement = buildAgreement({
+    // One week per song, so a multi-song order is quoted the weeks it needs.
+    service: songs > 0
+      ? { ...service, deliveryDays: MUSIC_VIDEO_PRICING.songDays * songs }
+      : service,
+    quantityLabel,
+    discountCents: Math.round(quote.discount * 100),
+    turnaround: `Each song is delivered one week after it starts: 3 days to write and build it, 4 days to record, mix and finish it. Songs are delivered in order, one week at a time.`,
+    addOnLabels: [],
+    totalCents,
+    dueTodayCents: depositCents,
+    clientName: name.trim() || 'Your name',
+    clientEmail: email.trim() || 'your email',
+  });
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (empty) { setError('Pick at least one song or video.'); return; }
+    if (!name.trim() || !email.trim()) { setError('Name and email are required.'); return; }
+    if (!signature) { setError('Please sign the agreement to continue.'); return; }
+    setSubmitting(true);
+    setError('');
+    try {
+      const res = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          serviceId: 'music-video-order',
+          songs,
+          videos,
+          category: 'project',
+          customerName: name.trim(),
+          customerEmail: email.trim(),
+          customerPhone: phone.trim() || undefined,
+          intake: [],
+          signature,
+          agreementVersion: AGREEMENT_VERSION,
+          origin: window.location.origin,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.checkoutUrl) throw new Error(data?.error || `Checkout failed (${res.status})`);
+      window.location.href = data.checkoutUrl;
+    } catch (err: any) {
+      setError(err?.message || 'Something went wrong. Try again or email info@swrvonthego.pro directly.');
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="co-overlay" role="dialog" aria-modal="true" aria-label="Build your order">
+      <div className="co-sheet">
+        <header className="co-hero">
+          <div>
+            <p className="co-eyebrow">Book &amp; Pay</p>
+            <h2 className="co-title">Build your order</h2>
+            <p className="co-lede">Pick how many you need. The price moves with you.</p>
+          </div>
+          <button onClick={onClose} className="co-close" aria-label="Close">✕</button>
+        </header>
+
+        <ScrollHint axis="y" wrapperClassName="co-scroll-wrap" className="co-scroll"
+          fadeColor="#ffffff" accentBg="#1d1d1f" accentFg="#ffffff">
+          <div className="co-body">
+            <Stepper label="Songs" sub="$1,000 each · one week each" value={songs} onChange={setSongs} />
+            <Stepper label="Music videos" sub="$1,500 each · $1,000 when paired with a song" value={videos} onChange={setVideos} />
+
+            {quote.discount > 0 && (
+              <div className="co-save">
+                <span className="co-save-badge">You&apos;re saving {money(quote.discount)}</span>
+                <span className="co-save-pct">{quote.discountPct}% bundle discount</span>
+              </div>
+            )}
+
+            <div className="co-ladder">
+              {/* Derived from the one pricing ladder in site.config, so a
+                  change there can never leave stale percentages on screen. */}
+              {[...MUSIC_VIDEO_PRICING.tiers]
+                .filter((t) => t.pct > 0)
+                .sort((a, b) => a.min - b.min)
+                .map((t, i, all) => {
+                  const plus = i === all.length - 1;
+                  return (
+                    <span key={t.min} className="co-chip">
+                      {t.min}{plus ? '+' : ''} {t.min === 1 && !plus ? 'song' : 'songs'} · {t.pct}%
+                    </span>
+                  );
+                })}
+            </div>
+
+            <div className="co-total">
+              <div className="co-total-hero">
+                <span className="co-total-label">Total</span>
+                <span className="co-amount">{money(quote.total)}</span>
+              </div>
+              <ul className="co-lines">
+                {quote.lines.map((l) => (
+                  <li key={l.label}><span>{l.label}</span><span>{money(l.amount)}</span></li>
+                ))}
+                {quote.discount > 0 && (
+                  <li className="co-line-save">
+                    <span>Bundle discount ({quote.discountPct}%)</span>
+                    <span>−{money(quote.discount)}</span>
+                  </li>
+                )}
+              </ul>
+              <div className="co-split">
+                <div>
+                  <span className="co-split-label">Due now</span>
+                  <span className="co-split-value">{money(quote.deposit)}</span>
+                </div>
+                <div>
+                  <span className="co-split-label">On completion</span>
+                  <span className="co-split-value co-split-muted">{money(quote.balance)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="co-trust">
+              <span>🔒 Secure by Stripe</span>
+              <span>⚡ One-week songs</span>
+              <span>💳 Apple Pay · Klarna · Affirm</span>
+            </div>
+
+            <form onSubmit={submit} className="co-form">
+              <input className="co-field" type="text" placeholder="Your name"
+                value={name} onChange={(e) => setName(e.target.value)} />
+              <input className="co-field" type="email" placeholder="Email — your receipt goes here"
+                value={email} onChange={(e) => setEmail(e.target.value)} />
+              <input className="co-field" type="tel" placeholder="Phone (optional)"
+                value={phone} onChange={(e) => setPhone(e.target.value)} />
+
+              <div className="co-agree">
+                <p className="co-agree-label">Your agreement</p>
+                <dl className="co-agree-list">
+                  {agreement.summary.map((l) => (
+                    <div key={l.label}>
+                      <dt>{l.label}</dt>
+                      <dd>{l.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <button type="button" className="co-link" onClick={() => setShowFullAgreement((v) => !v)}>
+                  {showFullAgreement ? 'Hide full agreement' : 'Read the full agreement'}
+                </button>
+                {showFullAgreement && (
+                  <ol className="co-clauses">
+                    {agreement.clauses.map((c, i) => (
+                      <li key={c.heading}><strong>{i + 1}. {c.heading}.</strong> {c.body}</li>
+                    ))}
+                  </ol>
+                )}
+                <SignaturePad onChange={setSignature} tone="light" />
+                <p className="co-fine">
+                  By signing, I{name.trim() ? `, ${name.trim()},` : ''} agree to this service agreement and the{' '}
+                  <a href="/terms" target="_blank" rel="noreferrer">Terms of Service</a>, and that my electronic
+                  signature is as valid as a handwritten one.
+                </p>
+              </div>
+
+              {error && <p className="co-error">{error}</p>}
+
+              <button type="submit" className="co-pay" disabled={submitting || !signature || empty}>
+                {submitting ? 'Opening secure checkout…'
+                  : empty ? 'Pick a song or video to start'
+                  : !signature ? 'Sign above to continue'
+                  : `Pay ${money(quote.deposit)} now →`}
+              </button>
+              <p className="co-secure">Half now, half when it&apos;s done. No hidden fees.</p>
+            </form>
+          </div>
+        </ScrollHint>
+      </div>
+    </div>
+  );
+}
 
 // Book & Pay: pick a date on the calendar → answer the intake for this
 // service (questions come from intake.config.ts, which derives them from
@@ -67,6 +304,14 @@ export function CheckoutModal({ service, onClose }: Props) {
 
   if (!service) return null;
 
+  // Songs & music videos: every music card opens the one-screen order
+  // builder instead of the calendar + questionnaire.
+  const musicPreset = MUSIC_PRESETS[service.id];
+  const musicOrderService = SERVICES.find((s) => s.id === 'music-video-order');
+  if (musicPreset && musicOrderService) {
+    return <MusicOrderCheckout service={musicOrderService} preset={musicPreset} onClose={onClose} />;
+  }
+
   const isEvent = service.checkoutCategory === 'event';
   // Monthly plans: the first month is paid in full today, then Stripe
   // bills the same total every month (see /api/checkout).
@@ -75,6 +320,9 @@ export function CheckoutModal({ service, onClose }: Props) {
   // Worker uses, and the same cent rounding, so the numbers shown here are
   // exactly what Stripe charges.
   const full = SERVICES.find((s) => s.id === service.id);
+  // On-location content is delivered on the shoot day, so its balance is
+  // invoiced after the shoot rather than before the date.
+  const balanceOnDelivery = !!full?.balanceOnDelivery;
   const available = (full?.addOns || []).map((id) => ADD_ONS[id]).filter(Boolean);
   const options = full?.options || [];
   const priced = checkoutTotal(full || service, addOnIds, optionId);
@@ -87,6 +335,10 @@ export function CheckoutModal({ service, onClose }: Props) {
   const per = isMonthly ? '/mo' : '';
   const toggleAddOn = (id: string) => setAddOnIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   const today = startOfToday();
+  // Minimum notice for this package (content shoots book 48 hours ahead):
+  // anything sooner is unselectable here, and the Worker rejects it too.
+  const leadDays = full?.minLeadDays || 0;
+  const earliest = leadDays ? addDays(today, leadDays) : today;
   const days = eachDayOfInterval({ start: startOfWeek(startOfMonth(month)), end: endOfWeek(endOfMonth(month)) });
   const dateKey = (d: Date) => format(d, 'yyyy-MM-dd');
   // Only event bookings block on a taken date — a website kickoff doesn't
@@ -168,13 +420,15 @@ export function CheckoutModal({ service, onClose }: Props) {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-6">
+        <ScrollHint axis="y" wrapperClassName="flex-1 min-h-0 flex flex-col" className="flex-1 overflow-y-auto px-6 py-6" fadeColor="rgba(10,8,4,0.98)" accentBg="#c8a84b" accentFg="#0a0804">
           {/* ── STEP 1: CALENDAR ── */}
           {step === 'date' && (
             <div>
               <h3 className="text-white font-bold text-lg mb-1">{isEvent ? 'Pick your event date' : payInFull ? 'Pick your preferred date' : 'Pick your preferred start date'}</h3>
               <p className="text-xs mb-5" style={{ color: 'rgba(255,255,255,0.45)' }}>
-                {isEvent ? 'Dates already booked are crossed out.' : isMonthly ? "We'll start managing your brand on or around this date. Your first month is billed today." : payInFull ? "We'll confirm the exact time with you after you book." : "We'll kick off your project on or around this date."}
+                {isEvent
+                  ? `${leadDays ? `We book at least ${leadDays * 24} hours ahead, so the earliest date is ${format(earliest, 'MMMM d')}. ` : ''}Dates already booked are crossed out.`
+                  : isMonthly ? "We'll start managing your brand on or around this date. Your first month is billed today." : payInFull ? "We'll confirm the exact time with you after you book." : "We'll kick off your project on or around this date."}
               </p>
               <div className="flex items-center justify-between mb-3">
                 <button type="button" onClick={() => setMonth(subMonths(month, 1))} disabled={!isBefore(today, startOfMonth(month))}
@@ -194,7 +448,7 @@ export function CheckoutModal({ service, onClose }: Props) {
               <div className="grid grid-cols-7 gap-1">
                 {days.map((d) => {
                   const inMonth = isSameMonth(d, month);
-                  const past = isBefore(d, today);
+                  const past = isBefore(d, earliest);
                   const taken = isTaken(d);
                   const disabled = !inMonth || past || taken;
                   const selected = date && isSameDay(d, date);
@@ -333,7 +587,7 @@ export function CheckoutModal({ service, onClose }: Props) {
                   ) : isMonthly ? (
                     <><span>Then billed monthly · cancel anytime</span><span>{money(priced.total)}/mo</span></>
                   ) : (
-                    <><span>Balance (auto-invoiced {isEvent ? 'before your event' : 'when your project is delivered'})</span><span>{money(balance)}</span></>
+                    <><span>Balance ({isEvent && !balanceOnDelivery ? 'auto-invoiced before your event' : balanceOnDelivery ? 'invoiced after your shoot, on delivery' : 'auto-invoiced when your project is delivered'})</span><span>{money(balance)}</span></>
                   )}
                 </div>
               </div>
@@ -393,7 +647,7 @@ export function CheckoutModal({ service, onClose }: Props) {
               </form>
             </div>
           )}
-        </div>
+        </ScrollHint>
       </div>
     </div>
   );

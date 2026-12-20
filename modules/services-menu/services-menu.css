@@ -118,6 +118,28 @@
   text-align: center;
   margin-bottom: 48px;
 }
+/* The animated logo: the still is the poster, the video plays over it. */
+.services-menu .sm-hero-logo {
+  position: relative;
+  width: min(460px, 78vw);
+  aspect-ratio: 720 / 590;
+  margin: 0 auto 16px;
+}
+.services-menu .sm-hero-logo img,
+.services-menu .sm-hero-logo video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* Both layers are true cut-outs now: the still is flood-filled, and the
+   intro is an alpha-keyed VP9 webm (the footage itself had white light
+   streaks baked into a white card). The poster is the cut-out still, so a
+   browser that can't decode alpha simply shows the logo, never a box. */
+@media (prefers-reduced-motion: reduce) {
+  .services-menu .sm-hero-logo video { display: none; }
+}
 .services-menu .sm-hero-img {
   width: 100%;
   max-width: 700px;
@@ -803,3 +825,220 @@
   border: none;
 }
 .services-menu .sm-pkg-cta:hover { opacity: 0.85; }
+
+
+/* ── QUICK-JUMP CHIPS ───────────────────────────────────────────────── */
+.services-menu .sm-jump {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: -40px 0 56px;
+}
+.services-menu .sm-jump-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 168, 75, 0.35);
+  background: rgba(200, 168, 75, 0.08);
+  color: #ede8dc;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.services-menu .sm-category { scroll-margin-top: 16px; }
+@media (max-width: 768px) {
+  /* Shorter hero crop so the first real offer shows sooner — text sizes stay as-is. */
+  .services-menu .sm-hero-image { margin-bottom: 24px; }
+  .services-menu .sm-hero-img { max-height: 190px; }
+  .services-menu .sm-header { margin-bottom: 48px; }
+  .services-menu .sm-jump {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    margin: -24px -20px 40px;
+    padding: 0 20px 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+
+/* ── HERO POSTER (clickable) ────────────────────────────────────────── */
+.services-menu .sm-poster { text-align: center; margin-bottom: 40px; }
+.services-menu .sm-poster-frame {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.6), 0 0 0 1px rgba(200,168,75,0.25);
+}
+.services-menu .sm-poster-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.services-menu .sm-poster-hit {
+  position: absolute;
+  border-radius: 10px;
+  -webkit-tap-highlight-color: rgba(255, 200, 50, 0.25);
+  transition: box-shadow 0.2s, background 0.2s;
+}
+.services-menu .sm-poster-hit:hover,
+.services-menu .sm-poster-hit:focus-visible {
+  background: rgba(255, 200, 50, 0.14);
+  box-shadow: 0 0 0 2px #ffc832, 0 0 22px rgba(255, 200, 50, 0.6);
+  outline: none;
+}
+.services-menu .sm-poster-hint {
+  margin: 14px 0 12px;
+  font-size: 15px;
+  color: rgba(237, 232, 220, 0.7);
+}
+.services-menu .sm-poster-cta {
+  min-height: 48px;
+  padding: 12px 28px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #ffc832, #e8a800);
+  color: #0a0a0a;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+@media (max-width: 768px) {
+  .services-menu .sm-poster-frame { border-radius: 16px; }
+}
+
+
+/* ── LOGO INTRO (video stage above the poster's lower half) ────────── */
+.services-menu .sm-stage {
+  position: relative;
+  aspect-ratio: 900 / 834;
+  background: #070c12;
+}
+.services-menu .sm-stage-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.services-menu .sm-poster-lower { position: relative; }
+/* Melt the dark stage into the poster's road so there is no visible seam. */
+.services-menu .sm-poster-lower::before {
+  content: '';
+  position: absolute; left: 0; right: 0; top: 0; height: 11%;
+  background: linear-gradient(#070c12 0, #070c12 70%, rgba(7,12,18,0));
+  z-index: 1; pointer-events: none;
+}
+.services-menu .sm-poster-lower .sm-poster-hit { z-index: 2; }
+
+/* ── YELLOW THEME — page background matches the logo's yellow ────────── */
+.services-menu {
+  --sm-yellow: #f8bc0a;
+  --sm-ink: #14100a;
+  background: radial-gradient(ellipse at top, #ffd23f 0%, var(--sm-yellow) 55%, #eaa800 100%);
+  color: var(--sm-ink);
+}
+/* Cards and panels stay dark so their cream text keeps its contrast. */
+.services-menu .sm-card,
+.services-menu .sm-recs,
+.services-menu .sm-custom-booking,
+.services-menu .sm-footer,
+.services-menu .sm-empty-state { background: #14100a; backdrop-filter: none; -webkit-backdrop-filter: none; color: #ede8dc; }
+/* Text that sits directly on the yellow turns dark. */
+.services-menu .sm-eyebrow,
+.services-menu .sm-title,
+.services-menu .sm-intro,
+.services-menu .sm-poster-hint,
+.services-menu .sm-cat-label,
+.services-menu .sm-cat-tagline,
+.services-menu .sm-cat-note,
+.services-menu .sm-footer-copy,
+.services-menu .ec-eyebrow,
+.services-menu .ec-title,
+.services-menu .ec-intro,
+.services-menu .ec-tiers-eyebrow { color: var(--sm-ink); }
+.services-menu .sm-title-accent { background: none; -webkit-text-fill-color: var(--sm-ink); color: var(--sm-ink); }
+.services-menu .sm-cat-note a { color: var(--sm-ink); text-decoration: underline; font-weight: 700; }
+.services-menu .sm-cat-count { background: rgba(20,16,10,0.12); border-color: rgba(20,16,10,0.35); color: var(--sm-ink); }
+.services-menu .sm-category { border-color: rgba(20,16,10,0.2); }
+.services-menu .sm-jump-chip { background: var(--sm-ink); color: #ffd23f; border-color: var(--sm-ink); }
+.services-menu .sm-search { background: rgba(255,255,255,0.55); color: var(--sm-ink); border-color: rgba(20,16,10,0.35); }
+.services-menu .sm-search::placeholder { color: rgba(20,16,10,0.6); }
+.services-menu .sm-poster-cta { background: var(--sm-ink); color: #ffd23f; }
+.services-menu .sm-poster-frame { box-shadow: 0 18px 44px rgba(20,16,10,0.45); }
+.services-menu .ec-tier-card { background: #14100a; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.services-menu .ec-tier-note { color: var(--sm-ink); }
+
+/* The chips row sits in a ScrollHint wrapper that carries the spacing. */
+.services-menu .sm-jump-wrap { margin: -40px 0 56px; }
+.services-menu .sm-jump-wrap .sm-jump { margin: 0; }
+@media (max-width: 768px) {
+  .services-menu .sm-jump-wrap { margin: -24px -20px 40px; }
+  .services-menu .sm-jump-wrap .sm-jump { margin: 0; padding: 0 20px 6px; }
+}
+
+/* ── BOTTOM PANELS (Roadmap start + custom package) — match the cards ── */
+.services-menu .sm-panel {
+  margin: 0 0 32px;
+  padding: 40px 28px;
+  background: #14100a;
+  color: #ede8dc;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 24px;
+  text-align: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+.services-menu .sm-panel .sm-footer-eyebrow { color: #ff7a2e; }
+.services-menu .sm-panel .sm-footer-title { color: #ede8dc; }
+.services-menu .sm-panel .sm-footer-body { color: rgba(237, 232, 220, 0.8); }
+.services-menu .sm-panel .sm-panel-btn { width: 100%; max-width: 360px; margin: 0 auto; }
+/* The page footer sits straight on the yellow: no dark box, dark text. */
+.services-menu .sm-footer { background: none; border: none; box-shadow: none; padding: 24px 0 0; margin-top: 40px; }
+.services-menu .sm-footer-copy { color: var(--sm-ink); opacity: 0.7; margin-top: 0; }
+
+.services-menu .sm-footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; margin-bottom: 18px; }
+.services-menu .sm-footer-links a { color: var(--sm-ink); font-size: 15px; font-weight: 600; text-decoration: underline; padding: 6px 0; }
+
+/* ── HOW IT WORKS — 1, 2, 3 ─────────────────────────────────────────── */
+.services-menu .sm-steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  max-width: 720px;
+  margin: 0 auto 56px;
+  padding: 0;
+}
+.services-menu .sm-steps li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 16px 10px;
+  background: #14100a;
+  color: #ede8dc;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.services-menu .sm-steps strong { font-size: 17px; color: #ffd23f; }
+.services-menu .sm-step-num {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: #ff5a00; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 18px; margin-bottom: 4px;
+}
+@media (max-width: 480px) {
+  .services-menu .sm-steps { gap: 8px; margin-bottom: 40px; }
+  .services-menu .sm-steps li { padding: 14px 6px; font-size: 13px; }
+}
+
+/* Hovering a card must keep it solid dark: the base hover turned the
+   background translucent, so the yellow page showed through white text. */
+.services-menu .sm-card:hover,
+.services-menu .sm-card:focus-within {
+  background: #1f1a10;
+  color: #ede8dc;
+}
+.services-menu .ec-tier-card:hover { background: #1f1a10; }

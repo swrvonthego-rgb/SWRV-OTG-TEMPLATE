@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from
 
 // ── Suite pages ──────────────────────────────────────────────
 import { Lobby } from './pages/Lobby';
+import { ScrollLanding } from './pages/ScrollLanding';
 import { CreativeServicesPage } from './pages/CreativeServicesPage';
 import { WebsiteDesignPage } from './pages/WebsiteDesignPage';
 import { ZionSuitePage } from './pages/ZionSuitePage';
@@ -13,6 +14,7 @@ import { DeliveryPage } from './pages/DeliveryPage';
 import { ReviewPage } from './pages/ReviewPage';
 import { SongDetailsPage } from './pages/SongDetailsPage';
 import { AccessPage } from './pages/AccessPage';
+import { QuotePage } from './pages/QuotePage';
 
 // ── Full-bleed, self-contained experiences (own close/back button) ──
 import { Roadmap } from './modules/roadmap/Roadmap';
@@ -105,7 +107,7 @@ const AppShell: React.FC = () => {
 
   useEffect(() => {
     const handler = () => {
-      navigate('/zion');
+      navigate('/zionswrvbirdsong');
       // Let Zion mount, then jump to #booking via its existing section listener.
       setTimeout(() => {
         window.dispatchEvent(new CustomEvent('swrv:zion-section', { detail: 'booking' }));
@@ -131,7 +133,8 @@ const AppShell: React.FC = () => {
     <>
       <Routes>
         <Route path="/admin" element={<AdminPage />} />
-        <Route path="/" element={<Lobby />} />
+        <Route path="/" element={<ScrollLanding />} />
+        <Route path="/3d" element={<ScrollLanding />} />
         <Route
           path="/roadmap"
           element={
@@ -158,7 +161,7 @@ const AppShell: React.FC = () => {
         {/* Old address for the same page — sends visitors to /content */}
         <Route path="/creative-services" element={<KeepQueryRedirect to="/content" />} />
         <Route path="/website-design" element={<WebsiteDesignPage />} />
-        <Route path="/zion" element={<ZionSuitePage />} />
+        <Route path="/zionswrvbirdsong" element={<ZionSuitePage />} />
         <Route path="/family" element={<FamilyPage />} />
         <Route path="/family/byob" element={<Byob isOpen={true} onClose={() => navigate('/family')} />} />
         <Route path="/family/birdsong" element={<Birdsong isOpen={true} onClose={() => navigate('/family')} />} />
@@ -168,6 +171,9 @@ const AppShell: React.FC = () => {
         <Route path="/review/:token" element={<ReviewPage />} />
         <Route path="/song" element={<SongDetailsPage />} />
         <Route path="/access" element={<AccessPage />} />
+        {/* A client's private quote — shareable link, no app chrome.
+            /quote/<slug> renders the entry in quotes.ts with that slug. */}
+        <Route path="/quote/:slug" element={<QuotePage />} />
         <Route path="*" element={<LegacyRedirect />} />
       </Routes>
 
@@ -182,7 +188,7 @@ const AppShell: React.FC = () => {
 
       {/* Live Chat — floating widget, on every page except a client's
           private delivery page */}
-      {!/^\/(delivered|review)\//.test(location.pathname) && <LiveChat
+      {!/^\/(delivered|review|quote)\//.test(location.pathname) && <LiveChat
         onOpenBooking={() => {
           navigate('/about');
           setTimeout(() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' }), 200);

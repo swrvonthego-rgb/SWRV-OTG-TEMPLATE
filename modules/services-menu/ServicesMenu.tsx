@@ -9,11 +9,33 @@ interface Props {
   isOpen: boolean;
   onClose: () => void;
   onBookStrategyCall?: () => void;
+  // The page renders this full-bleed; the overlay path leaves it unset.
+  isHome?: boolean;
 }
 
 // Build lookup map: serviceId → service
 const SERVICE_MAP: Record<string, typeof SERVICES[0]> = {};
 SERVICES.forEach((s) => { SERVICE_MAP[s.id] = s; });
+
+// What people actually come to buy leads. Music & video first (songs are
+// the most requested thing we sell, and the one-week-per-song promise is the hook),
+// then social/content, then AI video, then websites, then the rest.
+const CATEGORY_ORDER = [
+  'music-video-packages',
+  'social-media',
+  'videography',
+  'web-digital',
+  'zion-vocals',
+  'brand-identity',
+  'content-business',
+  'coaching',
+  'audio-production',
+];
+const ORDERED_CATEGORIES = [...SUB_CATEGORIES].sort((a, b) => {
+  const ia = CATEGORY_ORDER.indexOf(a.id);
+  const ib = CATEGORY_ORDER.indexOf(b.id);
+  return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+});
 
 export function ServicesMenu({ isOpen, onClose, onBookStrategyCall }: Props) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -52,9 +74,12 @@ export function ServicesMenu({ isOpen, onClose, onBookStrategyCall }: Props) {
           <button type="button" className="sm-book-btn" onClick={() => setCheckoutService({ id: svc.id, name: svc.name, priceNumeric: svc.priceNumeric, checkoutCategory: svc.checkoutCategory })}>
             {svc.checkoutCategory === 'monthly' ? 'Start Monthly Plan →' : svc.payInFull ? `Book & Pay ${svc.price} →` : 'Book & Pay 50% →'}
           </button>
-          <button type="button" className="sm-quote-link" onClick={openIntake}>
-            Questions first? Ask →
-          </button>
+          <a
+            href={`mailto:info@swrvonthego.pro?subject=Question about ${encodeURIComponent(svc.name)}`}
+            className="sm-quote-link"
+          >
+            Have a question? Ask us →
+          </a>
         </div>
       );
     }
@@ -95,24 +120,34 @@ export function ServicesMenu({ isOpen, onClose, onBookStrategyCall }: Props) {
       >×</button>
 
       <div className="sm-inner">
-        {/* HERO IMAGE — Leader of the Revolution */}
-        <div className="sm-hero-image">
-          <img
-            src="https://assets.swrvonthego.pro/SWRV%20OTG%20Assets/1752950982581945_2_kk3jt3_ui7upw.png"
-            alt="Leader of the Revolution — SWRV On The Go"
-            className="sm-hero-img"
+        {/* SWRV CONTENT PACKAGES — the first thing on the page. What the
+            on-location shoot is, what happens on the day, and a package the
+            client selects before Book & Pay takes over. Hidden while a
+            search is running, so results aren't buried under it. */}
+        {!q && (
+          <EventCoverage
+            onBook={(svc) => setCheckoutService(svc)}
+            onIntake={(id, name, path) => {
+              window.dispatchEvent(new CustomEvent('swrv:open-intake', { detail: { id, name, path } }));
+              onClose?.();
+            }}
           />
+        )}
+
+        {/* HERO — the SWRV logo, with its animation. The still doubles as
+            the poster and the fallback for reduced-motion visitors. */}
+        <div className="sm-hero-image">
+          <div className="sm-hero-logo">
+            <img src="/images/3d/light-final-cut.webp" alt="SWRV On The Go" />
+            <video
+              className="sm-hero-video"
+              src="/images/3d/light-intro-cut.webm"
+              poster="/images/3d/light-final-cut.webp"
+              autoPlay muted loop playsInline preload="auto" aria-hidden="true"
+            />
+          </div>
           <p className="sm-hero-caption">LEADER OF THE REVOLUTION</p>
         </div>
-
-        {/* SWRV EVENT COVERAGE — category picker + fixed, bookable tiers */}
-        <EventCoverage
-          onBook={(svc) => setCheckoutService(svc)}
-          onIntake={(id, name, path) => {
-            window.dispatchEvent(new CustomEvent('swrv:open-intake', { detail: { id, name, path } }));
-            onClose?.();
-          }}
-        />
 
         {/* ROADMAP RECOMMENDATIONS — shown only when coming from Roadmap CTA */}
         {roadmapRecs.length > 0 && (
@@ -160,7 +195,8 @@ export function ServicesMenu({ isOpen, onClose, onBookStrategyCall }: Props) {
           <p className="sm-eyebrow">FULL SERVICE MENU</p>
           <h1 className="sm-title">SWRV ON THE GO<br/><span className="sm-title-accent">Service</span></h1>
           <p className="sm-intro">
-            Event content and websites — pick a package, book it, and pay right here. More packages are on the way.
+            The rest of the menu: music production, music videos, websites, social media and more —
+            pick a package, book it, and pay right here. Affirm, Klarna, and Afterpay accepted.
           </p>
           <input
             type="search"
@@ -173,14 +209,14 @@ export function ServicesMenu({ isOpen, onClose, onBookStrategyCall }: Props) {
         </header>
 
         {/* SUB-CATEGORIES */}
-        {SUB_CATEGORIES.map((sub) => {
+        {ORDERED_CATEGORIES.map((sub) => {
           const items = sub.serviceIds
             .map((id) => SERVICE_MAP[id])
             .filter(Boolean)
             .filter(filterFn);
           if (items.length === 0) return null;
           return (
-            <section key={sub.id} className="sm-category">
+            <section key={sub.id} id={`sm-cat-${sub.id}`} className="sm-category">
               <div className="sm-cat-header">
                 <span className="sm-cat-emoji">{sub.emoji}</span>
                 <div className="sm-cat-text">
@@ -230,16 +266,29 @@ export function ServicesMenu({ isOpen, onClose, onBookStrategyCall }: Props) {
           </div>
         )}
 
+        {/* CUSTOM BOOKING CTA */}
+        {!q && (
+          <section className="sm-custom-booking">
+            <p className="sm-footer-eyebrow">NEED SOMETHING CUSTOM?</p>
+            <h2 className="sm-footer-title">Don't see your exact package?</h2>
+            <p className="sm-footer-body">
+              Working on something that doesn't fit a price sheet? Build a bundle, get a custom quote, or just tell us what you're working on. No back-and-forth — we'll put it together.
+            </p>
+            <button
+              type="button"
+              className="sm-cta-btn"
+              onClick={() => {
+                window.dispatchEvent(new CustomEvent('swrv:open-intake', { detail: { id: 'custom', name: 'Custom Service Request' } }));
+                onClose?.();
+              }}
+            >
+              Build a Custom Package →
+            </button>
+          </section>
+        )}
+
         {/* CTA FOOTER */}
         <footer className="sm-footer">
-          <p className="sm-footer-eyebrow">DON'T SEE WHAT YOU NEED?</p>
-          <h2 className="sm-footer-title">More packages are on the way.</h2>
-          <p className="sm-footer-body">
-            Music, branding, video and more are being rebuilt into packages. Tell us what you're working on and we'll let you know the moment it's ready.
-          </p>
-          <a href="#contact" onClick={handleStrategyCallClick} className="sm-cta-btn">
-            Get In Touch →
-          </a>
           <p className="sm-footer-copy">© {new Date().getFullYear()} SWRV On The Go · swrvonthego.pro</p>
         </footer>
       </div>

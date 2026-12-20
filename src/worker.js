@@ -1,6 +1,6 @@
 import { renderRoadmapEmail } from './email-template.js';
 import { SWRV_ROADMAP_CONFIG } from '../modules/roadmap/config';
-import { SERVICES, checkoutTotal } from '../site.config';
+import { SERVICES, checkoutTotal, quoteMusicOrder, MUSIC_VIDEO_PRICING, PAYMENT_CONFIG } from '../site.config';
 import { buildAgreement, agreementText, AGREEMENT_VERSION } from '../agreement.config';
 // src/worker.js — Cloudflare Worker entry point
 //
@@ -663,6 +663,40 @@ async function saveVisionSubmission(env, tenantSlug, { email, name, rawVision, r
   }
 }
 
+
+// When someone who has already paid for the Brand Plan Consultation finishes
+// their Roadmap, email the owner their answers and recommended packages, so
+// the call can start prepared with no chasing. Matched by checkout email.
+async function notifyOwnerPaidRoadmapDone(env, { email, name, rawVision, parsed }) {
+  try {
+    if (!email || !env.EMAIL_DB) return;
+    await ensureOrdersTable(env);
+    const order = await env.EMAIL_DB.prepare(
+      `SELECT * FROM orders WHERE lower(customer_email) = lower(?) AND service_id = 'brand-consultation'
+         AND status IN ('paid_in_full','deposit_paid') ORDER BY id DESC LIMIT 1`
+    ).bind(email).first();
+    if (!order) return;
+    const safe = (x) => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const recs = (parsed.recommended_services || [])
+      .map((s) => `<li><strong>${safe(s.name)}</strong> (${safe(s.phase || '')}) — ${safe(s.why || '')}</li>`).join('');
+    const notifyTo = env.NOTIFY_EMAIL || env.ZION_NOTIFY_EMAIL || 'info@swrvonthego.pro';
+    await resendPost(env, {
+      from: env.EMAIL_FROM || 'SWRV <hello@swrvonthego.pro>',
+      to: ownerInbox(env, notifyTo),
+      subject: `Roadmap finished: ${name || order.customer_name || email} (paid consultation)`,
+      html: `<div style="font-family:system-ui,sans-serif;max-width:600px;margin:auto;padding:24px;color:#1a1a1a;">
+        <h2 style="margin:0 0 8px">${safe(name || order.customer_name || 'A client')} finished their Roadmap</h2>
+        <p style="color:#555;font-size:14px;">Paid consultation · preferred date: <strong>${safe(order.start_date || 'not given')}</strong> · ${safe(order.customer_email)}</p>
+        <h3>Their vision</h3><p style="font-size:14px;line-height:1.6;">${safe(rawVision).replace(/\n/g, '<br>')}</p>
+        <h3>Gift / purpose</h3><p style="font-size:14px;line-height:1.6;">${safe(parsed.gift)}<br>${safe(parsed.purpose)}</p>
+        <h3>Packages the Roadmap recommended</h3><ul style="font-size:14px;line-height:1.6;">${recs || '<li>None</li>'}</ul>
+      </div>`,
+    });
+  } catch (err) {
+    console.error('notifyOwnerPaidRoadmapDone failed:', err);
+  }
+}
+
 // Notifies the tenant's human contact when the AI can't confidently match
 // the vision to their catalog — reuses the same hardened Resend path as
 // every other outbound email on this Worker.
@@ -825,6 +859,7 @@ export default {
     }
 
     if (url.pathname === '/api/roadmap')        return handleRoadmap(request, env);
+    if (url.pathname === '/api/roadmap-access') return handleRoadmapAccess(request, env);
     if (url.pathname === '/api/chat')           return handleChat(request, env);
     if (url.pathname === '/api/meal-scan')      return handleMealScan(request, env);
     if (url.pathname === '/api/nutrition-coach') return handleNutritionCoach(request, env);
@@ -859,6 +894,7 @@ export default {
     if (url.pathname === '/api/zion-booking')   return handleZionBooking(request, env);
     if (url.pathname === '/api/booked-dates')   return handleBookedDates(request, env);
     if (url.pathname === '/api/checkout')       return handleCheckout(request, env);
+    if (url.pathname === '/api/deposit')        return handleDeposit(request, env);
     if (url.pathname === '/api/agreement')      return handleAgreementView(request, env);
     if (url.pathname === '/api/delivery')       return handleDeliveryGet(request, env);
     if (url.pathname === '/api/delivery/respond') return handleDeliveryRespond(request, env);
@@ -912,7 +948,7 @@ export default {
     }
 
     // Static assets
-    return env.ASSETS.fetch(request);
+    return serveAssets(request, env);
   },
 
   // Cloudflare Cron Trigger (see wrangler.jsonc "triggers.crons") — the
@@ -948,6 +984,54 @@ export default {
 // ─────────────────────────────────────────────────────────
 // AI ROADMAP — Groq
 // ─────────────────────────────────────────────────────────
+
+// ── ROADMAP ACCESS — the Roadmap is only for people who paid ───────────────
+// Paying for the Brand Plan Consultation earns a personal link carrying
+// ?email=…&t=<token>. The token is an HMAC of the lowercase email, so it can't
+// be guessed; it only works while a PAID order exists for that email. The
+// generator (/api/roadmap) and the page both check it. Set ROADMAP_OPEN=1 as
+// a Cloudflare variable to switch the lock off. Other tenants' portals
+// (tenantSlug not 'swrv') are unaffected.
+async function roadmapToken(env, email) {
+  const secret = env.ROADMAP_SECRET || env.STRIPE_WEBHOOK_SECRET || env.STRIPE_SECRET_KEY;
+  if (!secret || !email) return '';
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('roadmap:' + String(email).trim().toLowerCase()));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+}
+
+async function hasRoadmapAccess(env, email, token) {
+  try {
+    if (env.ROADMAP_OPEN === '1') return true;
+    if (!email || !token || !env.EMAIL_DB) return false;
+    const expected = await roadmapToken(env, email);
+    if (!expected || expected.length !== String(token).length) return false;
+    let diff = 0;
+    for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ String(token).charCodeAt(i);
+    if (diff !== 0) return false;
+    await ensureOrdersTable(env);
+    const ids = SERVICES.filter((s) => s.roadmapAfterPurchase).map((s) => s.id);
+    if (!ids.length) return false;
+    const marks = ids.map(() => '?').join(',');
+    const row = await env.EMAIL_DB.prepare(
+      `SELECT id FROM orders WHERE lower(customer_email) = lower(?) AND service_id IN (${marks})
+         AND status IN ('paid_in_full','deposit_paid','subscribed') LIMIT 1`
+    ).bind(email, ...ids).first();
+    return !!row;
+  } catch (err) {
+    console.error('hasRoadmapAccess failed:', err);
+    return false;
+  }
+}
+
+async function handleRoadmapAccess(request, env) {
+  const url = new URL(request.url);
+  const email = (url.searchParams.get('email') || '').trim();
+  const token = (url.searchParams.get('t') || '').trim();
+  const ok = await hasRoadmapAccess(env, email, token);
+  return new Response(JSON.stringify({ ok }), { headers: jsonHeaders(request) });
+}
+
 async function handleRoadmap(request, env) {
   if (request.method === 'OPTIONS') return new Response(null, { headers: getCorsHeaders(request) });
   if (request.method !== 'POST') {
@@ -970,11 +1054,17 @@ async function handleRoadmap(request, env) {
     const tenantSlug = String(body.tenantSlug || 'swrv').trim().toLowerCase();
     const userMessage = body.userMessage || body.messages?.[0]?.content || '';
 
+    // The SWRV Roadmap is for paid consultations only (see ROADMAP ACCESS above).
+    if (tenantSlug === 'swrv' && !(await hasRoadmapAccess(env, body.accessEmail, body.accessToken))) {
+      return new Response(JSON.stringify({ error: 'roadmap_locked', message: 'The Roadmap is part of the $100 Brand Plan Consultation. Book yours to unlock it.' }),
+        { status: 403, headers: jsonHeaders(request) });
+    }
+
     const tenantConfig = await getTenantConfig(env, tenantSlug);
 
     // Default system prompt — last-resort fallback only if building the
     // real (tenant-aware, proprietary) prompt throws for some reason.
-    const DEFAULT_SYSTEM_PROMPT = `You are The Roadmap for SWRV On The Go (swrvonthego.pro), founded by Swerve (Robert Birdsong), 25+ years in the music business. Analyze the user's vision and return ONLY a JSON object with these exact fields: gift (string), work (string), purpose (string), evidence (string — show your reasoning, quote their words), vision_summary (string — use their specific words/places), blueprint (object with: reverse_engineering, mindset, discipline, diet, fitness, community, work_ethic), brand_colors (array of {hex,name,meaning}), business_name_idea (string), website_blueprint (string), vision_services_map (array of {vision_element, quote, services: [{name,price,connection}]}), recommended_services (array of {name, why, price, phase, order}), closing_word (string — quote something specific they said), confidence_score (integer 0-100). No markdown. No prose outside JSON. First character { last character }.`;
+    const DEFAULT_SYSTEM_PROMPT = `You are The Roadmap for SWRV On The Go (swrvonthego.pro), founded by Zion SWRV Birdsong (Robert Birdsong), 25+ years in the music business. Analyze the user's vision and return ONLY a JSON object with these exact fields: gift (string), work (string), purpose (string), evidence (string — show your reasoning, quote their words), vision_summary (string — use their specific words/places), blueprint (object with: reverse_engineering, mindset, discipline, diet, fitness, community, work_ethic), brand_colors (array of {hex,name,meaning}), business_name_idea (string), website_blueprint (string), vision_services_map (array of {vision_element, quote, services: [{name,price,connection}]}), recommended_services (array of {name, why, price, phase, order}), closing_word (string — quote something specific they said), confidence_score (integer 0-100). No markdown. No prose outside JSON. First character { last character }.`;
 
     let system;
     try {
@@ -991,7 +1081,7 @@ async function handleRoadmap(request, env) {
         Authorization: `Bearer ${env.GROQ_API_KEY}`,
       },
       body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
+        model: 'openai/gpt-oss-120b',
         // Groq bills prompt + reserved output against a 12,000 tokens-per-
         // minute cap on this tier. The prompt runs ~6k, so anything much
         // above 5k here gets the whole request rejected ("Request too large")
@@ -1050,6 +1140,7 @@ async function handleRoadmap(request, env) {
       const name = body.name || null;
       const rawVision = body.rawVision || '';
       await saveVisionSubmission(env, tenantSlug, { email, name, rawVision, resultJson: text, confidenceScore, escalated });
+      await notifyOwnerPaidRoadmapDone(env, { email, name, rawVision, parsed });
       if (escalated) {
         await sendEscalationEmail(env, tenantConfig, { email, name, rawVision, confidenceScore });
       }
@@ -1569,7 +1660,10 @@ async function handleZionBooking(request, env) {
 // an invoice:
 //   - 'event'   orders (a booked date): a daily cron finds orders whose
 //     event_date is BALANCE_INVOICE_LEAD_DAYS away and invoices them then,
-//     so the balance is realistically paid before the event happens.
+//     so the balance is realistically paid before the event happens —
+//     except on-location content packages (site.config.ts
+//     `balanceOnDelivery`), which are delivered the day they're shot, so
+//     their balance is invoiced the day after the shoot instead.
 //   - 'project' orders (a website, branding, etc. — "done" is a judgment
 //     call, not a date): the invoice fires when an admin clicks "Mark
 //     Delivered", never on a timer, so a client is never billed for
@@ -1579,6 +1673,9 @@ async function handleZionBooking(request, env) {
 
 const BALANCE_INVOICE_LEAD_DAYS = 3;
 const HOURLY_CRON = '17 * * * *'; // must match wrangler.jsonc triggers.crons
+// On-location content packages deliver on the shoot day, so the second half
+// is due then — never before the client has their content.
+const isBalanceOnDelivery = (serviceId) => SERVICES.find((s) => s.id === serviceId)?.balanceOnDelivery === true;
 let __ordersTableReady = false;
 
 async function ensureOrdersTable(env) {
@@ -2096,6 +2193,64 @@ async function handleAdminDeliveries(request, env) {
   return new Response(JSON.stringify({ deliveries: results }), { headers: jsonHeaders(request) });
 }
 
+
+// The booking deposit used to be a fixed Stripe Payment Link. A link's price
+// is immutable, so it sat there charging $50 while the site promised $100 —
+// and it belonged to an account the rest of the site doesn't use. This mints
+// a fresh $100 checkout in the SAME account every other order charges, so
+// every button, bookmark and printed QR that points at the site keeps
+// working and the amount can never drift from depositAmount again.
+async function handleDeposit(request, env) {
+  if (!env.STRIPE_SECRET_KEY) {
+    return new Response(JSON.stringify({ error: 'Checkout is not configured yet — email info@swrvonthego.pro to book directly.' }),
+      { status: 503, headers: jsonHeaders(request) });
+  }
+  const wantsJson = request.method === 'POST';
+  let email = '';
+  try {
+    if (wantsJson) {
+      const b = await request.json();
+      email = typeof b.email === 'string' ? b.email.trim().slice(0, 200) : '';
+    } else {
+      email = new URL(request.url).searchParams.get('email')?.slice(0, 200) || '';
+    }
+  } catch { email = ''; }
+
+  const origin = 'https://swrvonthego.pro';
+  const params = {
+    mode: 'payment',
+    submit_type: 'book',
+    allow_promotion_codes: true,
+    success_url: `${origin}/?deposit=paid`,
+    cancel_url: `${origin}/#contact`,
+    line_items: [{
+      quantity: 1,
+      price_data: {
+        currency: 'usd',
+        unit_amount: Math.round(PAYMENT_CONFIG.stripe.depositAmount * 100),
+        product_data: {
+          name: 'SWRV Booking Deposit',
+          description: 'Secure-your-date deposit for SWRV On The Go bookings. Applied to your final invoice.',
+        },
+      },
+    }],
+    metadata: { type: 'booking_deposit' },
+  };
+  if (email) params.customer_email = email;
+
+  try {
+    const session = await stripeRequest(env, 'POST', 'checkout/sessions', params);
+    if (wantsJson) {
+      return new Response(JSON.stringify({ url: session.url, id: session.id }), { headers: jsonHeaders(request) });
+    }
+    return Response.redirect(session.url, 302);
+  } catch (err) {
+    return new Response(JSON.stringify({ error: err?.message || 'Could not start the deposit checkout.' }),
+      { status: 502, headers: jsonHeaders(request) });
+  }
+}
+
+
 async function handleCheckout(request, env) {
   if (request.method === 'OPTIONS') return new Response(null, { headers: getCorsHeaders(request) });
   if (request.method !== 'POST') {
@@ -2124,12 +2279,37 @@ async function handleCheckout(request, env) {
     if (svc.options?.length && !priced.option) {
       return new Response(JSON.stringify({ error: 'Please pick an option for this booking.' }), { status: 400, headers: jsonHeaders(request) });
     }
-    const serviceName = priced.option ? `${svc.name} — ${priced.option.label}` : svc.name;
-    const priceCents = Math.round(priced.total * 100);
+    // Songs & music videos are sold by quantity. The client sends how many
+    // of each; the price comes from quoteMusicOrder() in site.config.ts, so
+    // a tampered request can't buy four songs for a dollar.
+    // Belt and braces: price by quantity for the music-order entry even if
+    // its `units` flag is ever dropped from the catalog, because falling back
+    // to the flat price silently undercharges instead of failing loudly.
+    const sellsByQuantity = svc.units === 'music-video' || svc.id === 'music-video-order';
+    const musicOrder = sellsByQuantity
+      ? quoteMusicOrder(Number(body.songs) || 0, Number(body.videos) || 0)
+      : null;
+    if (musicOrder && musicOrder.total <= 0) {
+      return new Response(JSON.stringify({ error: 'Pick at least one song or video.' }), { status: 400, headers: jsonHeaders(request) });
+    }
+    const quantityLabel = musicOrder
+      ? [
+          musicOrder.songs ? `${musicOrder.songs} song${musicOrder.songs === 1 ? '' : 's'}` : '',
+          musicOrder.videos ? `${musicOrder.videos} music video${musicOrder.videos === 1 ? '' : 's'}` : '',
+        ].filter(Boolean).join(' + ')
+      : '';
+    const serviceName = musicOrder
+      ? `${quantityLabel} — ${svc.name}`
+      : priced.option ? `${svc.name} — ${priced.option.label}` : svc.name;
+    const priceCents = Math.round((musicOrder ? musicOrder.total : priced.total) * 100);
 
     // The chosen option and add-ons travel with the intake answers, so they
     // show up in the owner's booking email and in /admin -> Orders.
     const extraAnswers = [
+      ...(musicOrder ? [
+        { id: 'order', question: 'Order', answer: `${quantityLabel}${musicOrder.discount ? ` — ${musicOrder.discountPct}% bundle discount (−$${musicOrder.discount})` : ''}` },
+        { id: 'turnaround', question: 'Turnaround', answer: `${MUSIC_VIDEO_PRICING.songDays} days per song — ${MUSIC_VIDEO_PRICING.phases.writeAndBuild} days to write and build, ${MUSIC_VIDEO_PRICING.phases.recordAndFinish} days to record and finish` },
+      ] : []),
       ...(priced.option ? [{ id: 'option', question: 'Option', answer: `${priced.option.label} ($${priced.option.price})` }] : []),
       ...(priced.lines.length ? [{ id: 'addOns', question: 'Add-ons', answer: priced.lines.map((l) => `${l.label} (+$${l.amount})`).join(', ') }] : []),
     ];
@@ -2137,6 +2317,17 @@ async function handleCheckout(request, env) {
     const intakeJson = normalizeIntake(intakeWithAddOns);
     if (category === 'event' && !eventDate) {
       return new Response(JSON.stringify({ error: 'An event date is required for this service.' }), { status: 400, headers: jsonHeaders(request) });
+    }
+    // Minimum notice (site.config.ts `minLeadDays`) — content shoots book
+    // 48 hours ahead. The calendar greys out earlier dates; never trust the
+    // browser to be the only thing enforcing it.
+    if (svc.minLeadDays) {
+      const earliest = new Date();
+      earliest.setUTCDate(earliest.getUTCDate() + svc.minLeadDays);
+      const earliestDate = earliest.toISOString().slice(0, 10);
+      if (eventDate && String(eventDate) < earliestDate) {
+        return new Response(JSON.stringify({ error: `${svc.name} needs at least ${svc.minLeadDays * 24} hours' notice. Pick a later date.` }), { status: 400, headers: jsonHeaders(request) });
+      }
     }
     // No signed agreement, no payment. The signature is a small PNG drawn
     // on the client's screen.
@@ -2155,8 +2346,12 @@ async function handleCheckout(request, env) {
 
     const safeOrigin = ALLOWED_ORIGINS.has(origin) ? origin : 'https://swrvonthego.pro';
     // Brand packages send the client on to The Roadmap after paying.
-    const nextStep = svc.roadmapAfterPurchase ? '&next=roadmap' : '';
-    const metadata = { service_id: serviceId, category, option: priced.option?.id || '', add_ons: priced.lines.map((l) => l.id).join(',') };
+    const rmToken = svc.roadmapAfterPurchase ? await roadmapToken(env, customerEmail) : '';
+    const nextStep = svc.roadmapAfterPurchase ? `&next=roadmap&e=${encodeURIComponent(customerEmail || '')}&n=${encodeURIComponent((customerName || '').slice(0, 60))}&t=${rmToken}` : '';
+    const metadata = {
+      service_id: serviceId, category, option: priced.option?.id || '', add_ons: priced.lines.map((l) => l.id).join(','),
+      ...(musicOrder ? { songs: String(musicOrder.songs), videos: String(musicOrder.videos), discount_cents: String(Math.round(musicOrder.discount * 100)) } : {}),
+    };
     const session = category === 'monthly' ? await stripeRequest(env, 'POST', 'checkout/sessions', {
       mode: 'subscription',
       customer: customerId,
@@ -2166,6 +2361,7 @@ async function handleCheckout(request, env) {
         { quantity: 1, price_data: { currency: 'usd', unit_amount: Math.round(priced.base * 100), recurring: { interval: 'month' }, product_data: { name: serviceName } } },
         ...priced.lines.map((l) => ({ quantity: 1, price_data: { currency: 'usd', unit_amount: Math.round(l.amount * 100), recurring: { interval: 'month' }, product_data: { name: `${serviceName} — ${l.label}` } } })),
       ],
+      allow_promotion_codes: 'true',
       success_url: `${safeOrigin}/booking-confirmed?session_id={CHECKOUT_SESSION_ID}&plan=monthly${nextStep}`,
       cancel_url: `${safeOrigin}/`,
       metadata,
@@ -2180,10 +2376,11 @@ async function handleCheckout(request, env) {
           unit_amount: depositCents,
           product_data: {
             name: `${serviceName}${priced.lines.length ? ' + ' + priced.lines.map((l) => l.label).join(' + ') : ''} — 50% deposit`,
-            description: `Total: $${(priceCents / 100).toFixed(2)} · Deposit due now: $${(depositCents / 100).toFixed(2)} · Balance invoiced ${category === 'event' ? 'before your event' : 'on delivery'}: $${(balanceCents / 100).toFixed(2)}`,
+            description: `${musicOrder && musicOrder.discount ? `List $${musicOrder.base.toFixed(2)} · bundle discount ${musicOrder.discountPct}% (−$${musicOrder.discount.toFixed(2)}) · ` : ''}Total: $${(priceCents / 100).toFixed(2)} · Deposit due now: $${(depositCents / 100).toFixed(2)} · Balance invoiced ${isBalanceOnDelivery(serviceId) ? 'after the shoot' : category === 'event' ? 'before your event' : 'on delivery'}: $${(balanceCents / 100).toFixed(2)}`,
           },
         },
       }],
+      allow_promotion_codes: 'true',
       success_url: `${safeOrigin}/booking-confirmed?session_id={CHECKOUT_SESSION_ID}${nextStep}`,
       cancel_url: `${safeOrigin}/`,
       allow_promotion_codes: 'true',
@@ -2207,8 +2404,16 @@ async function handleCheckout(request, env) {
     // The agreement text is rebuilt here from the catalog (never taken from
     // the browser) and stored with its fingerprint and the signature.
     const agreement = buildAgreement({
-      service: svc,
+      // One week per song, so a multi-song order quotes the weeks it needs.
+      service: musicOrder && musicOrder.songs > 0
+        ? { ...svc, deliveryDays: MUSIC_VIDEO_PRICING.songDays * musicOrder.songs }
+        : svc,
       optionLabel: priced.option?.label,
+      quantityLabel: musicOrder ? quantityLabel : undefined,
+      discountCents: musicOrder ? Math.round(musicOrder.discount * 100) : undefined,
+      turnaround: musicOrder
+        ? 'Each song is delivered one week after it starts: 3 days to write and build it, 4 days to record, mix and finish it. Songs are delivered in order, one week at a time.'
+        : undefined,
       addOnLabels: priced.lines.map((l) => l.label),
       totalCents: priceCents,
       dueTodayCents: depositCents,
@@ -2352,7 +2557,7 @@ async function handleStripeWebhook(request, env) {
           await env.EMAIL_DB.prepare(
             `UPDATE orders SET status = 'subscribed', deposit_paid_at = datetime('now'), stripe_subscription_id = ? WHERE id = ?`
           ).bind(session.subscription || null, order.id).run();
-          await sendDepositReceiptEmail(env, order);
+          await sendDepositReceiptEmail(env, order, session.amount_total);
           await sendOwnerOrderEmail(env, order);
         }
       } else if (order) {
@@ -2362,9 +2567,9 @@ async function handleStripeWebhook(request, env) {
              balance_paid_at = CASE WHEN balance_cents = 0 THEN datetime('now') ELSE balance_paid_at END,
              deposit_paid_at = datetime('now'), stripe_payment_intent = ? WHERE id = ?`
         ).bind(session.payment_intent || null, order.id).run();
-        await sendDepositReceiptEmail(env, order);
+        await sendDepositReceiptEmail(env, order, session.amount_total);
         await sendOwnerOrderEmail(env, order);
-      } else if (session.payment_link) {
+      } else if (session.payment_link || session.metadata?.type === 'booking_deposit') {
         // The fixed $100 Zion/booking deposit Payment Link — no order row,
         // so match it to the payer's booking by email.
         await confirmPaymentLinkDeposit(env, session);
@@ -2701,19 +2906,43 @@ function agreementLinkHtml(order, color) {
   return `<p style="font-size:13px;margin:12px 0;"><a style="color:${color};font-weight:600;" href="${agreementUrl(order.agreement_token)}">View the signed agreement →</a></p>`;
 }
 
-function roadmapStepHtml(order) {
+async function roadmapStepHtml(env, order) {
   if (!SERVICES.find((s) => s.id === order.service_id)?.roadmapAfterPurchase) return '';
   return `<div style="margin:20px 0;padding:16px;border-left:3px solid #c8a84b;background:#faf6ea;">
         <p style="margin:0 0 6px;font-size:14px;font-weight:600;">Your next step: The Roadmap</p>
         <p style="margin:0 0 10px;color:#555;font-size:13px;line-height:1.6;">We build your brand from your long-term vision. Take The Roadmap (about 10 minutes): walk through your vision and answer the questionnaire, and we'll use it to plan everything we create for you.</p>
-        <a href="https://swrvonthego.pro/roadmap" style="display:inline-block;padding:10px 18px;background:#FF4D00;color:#fff;text-decoration:none;border-radius:999px;font-size:13px;font-weight:600;">Start The Roadmap →</a>
+        <a href="https://swrvonthego.pro/roadmap?email=${encodeURIComponent(order.customer_email || '')}&name=${encodeURIComponent((order.customer_name || '').slice(0, 60))}&t=${await roadmapToken(env, order.customer_email)}" style="display:inline-block;padding:10px 18px;background:#FF4D00;color:#fff;text-decoration:none;border-radius:999px;font-size:13px;font-weight:600;">Start The Roadmap →</a>
       </div>`;
 }
 
-async function sendDepositReceiptEmail(env, order) {
+// What the client actually bought, echoed back to them: quantity and any
+// bundle discount (intake 'order'), add-ons, and the delivery promise they
+// signed (intake 'turnaround'). Their other intake answers stay in the
+// owner's email, because those can be personal.
+function customerOrderDetails(order) {
+  const safe = (x) => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  let answers = [];
+  try { answers = order.intake_json ? JSON.parse(order.intake_json) : []; } catch (_) {}
+  const pick = (id) => safe((answers.find((a) => a.id === id) || {}).answer || '').trim();
+  return {
+    rows: [['Booking', pick('order')], ['Extras', pick('addOns')]].filter(([, v]) => v),
+    turnaround: pick('turnaround'),
+  };
+}
+
+async function sendDepositReceiptEmail(env, order, paidCents) {
   try {
     const monthly = order.category === 'monthly';
-    const balanceWhen = order.category === 'event'
+    // What Stripe actually collected (after any promotion code), so a
+    // discounted order doesn't claim they paid the list deposit.
+    const paidNow = typeof paidCents === 'number' && paidCents >= 0 ? paidCents : order.deposit_cents;
+    const details = customerOrderDetails(order);
+    const detailRows = details.rows
+      .map(([k, v]) => `        <tr><td style="padding:6px 0;color:#777;">${k}</td><td style="text-align:right;">${v}</td></tr>`)
+      .join('\n');
+    const balanceWhen = isBalanceOnDelivery(order.service_id)
+      ? `as soon as your content is delivered`
+      : order.category === 'event'
       ? `automatically about ${BALANCE_INVOICE_LEAD_DAYS} days before your event`
       : `as soon as your project is delivered`;
     const html = monthly ? `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:auto;padding:24px;color:#1a1a1a;">
@@ -2724,19 +2953,22 @@ async function sendDepositReceiptEmail(env, order) {
         <tr><td style="padding:6px 0;color:#777;">Paid today (first month)</td><td style="text-align:right;">$${(order.deposit_cents / 100).toFixed(2)}</td></tr>
       </table>
       ${agreementLinkHtml(order, '#FF4D00')}
-      ${roadmapStepHtml(order)}
+      ${await roadmapStepHtml(env, order)}
       <p style="color:#555;font-size:13px;line-height:1.6;">Stripe bills the same amount every month on this date and sends you a receipt each time. It's month to month: to cancel, email info@swrvonthego.pro before your next billing date.</p>
       <p style="color:#999;font-size:12px;margin-top:24px;">Questions? Reply to info@swrvonthego.pro.</p>
     </div>` : `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:auto;padding:24px;color:#1a1a1a;">
       <h2 style="margin:0 0 8px">You're booked — thank you!</h2>
       <p style="color:#555;font-size:14px;line-height:1.6;">Your deposit for <strong>${order.service_name}</strong> is confirmed.</p>
       <table style="width:100%;font-size:14px;margin:16px 0;border-collapse:collapse;">
+${detailRows}
         <tr><td style="padding:6px 0;color:#777;">Total</td><td style="text-align:right;">$${(order.total_cents / 100).toFixed(2)}</td></tr>
-        <tr><td style="padding:6px 0;color:#777;">Paid today</td><td style="text-align:right;">$${(order.deposit_cents / 100).toFixed(2)}</td></tr>
+        <tr><td style="padding:6px 0;color:#777;">Paid today</td><td style="text-align:right;">$${(paidNow / 100).toFixed(2)}</td></tr>
+        ${paidNow < order.deposit_cents ? `<tr><td style="padding:6px 0;color:#0b7a46;">Promotion applied</td><td style="text-align:right;color:#0b7a46;">−$${((order.deposit_cents - paidNow) / 100).toFixed(2)}</td></tr>` : ''}
         ${order.balance_cents > 0 ? `<tr><td style="padding:6px 0;color:#777;">Balance due</td><td style="text-align:right;">$${(order.balance_cents / 100).toFixed(2)}</td></tr>` : ''}
       </table>
+      ${details.turnaround ? `<p style="color:#555;font-size:13px;line-height:1.6;"><strong>Delivery:</strong> ${details.turnaround}</p>` : ''}
       ${agreementLinkHtml(order, '#FF4D00')}
-      ${roadmapStepHtml(order)}
+      ${await roadmapStepHtml(env, order)}
       <p style="color:#555;font-size:13px;line-height:1.6;">Stripe will send you a separate payment receipt for today's charge. ${order.balance_cents > 0 ? `The balance will be invoiced ${balanceWhen} — no need to follow up.` : "You're paid in full. We'll confirm your session time with you shortly."}</p>
       <p style="color:#999;font-size:12px;margin-top:24px;">Questions? Reply to info@swrvonthego.pro.</p>
     </div>`;
@@ -2775,7 +3007,9 @@ async function sendOwnerOrderEmail(env, order) {
     const when = order.category === 'monthly'
       ? `Monthly plan — preferred start: <strong>${safe(order.start_date || 'not given')}</strong>. Stripe bills $${(order.total_cents / 100).toFixed(2)} every month automatically; nothing to invoice.`
       : order.category === 'event'
-      ? `Event date: <strong>${safe(order.event_date)}</strong> — balance auto-invoices ${BALANCE_INVOICE_LEAD_DAYS} days before.`
+      ? isBalanceOnDelivery(order.service_id)
+        ? `Event date: <strong>${safe(order.event_date)}</strong> — content package, balance invoices after the shoot.`
+        : `Event date: <strong>${safe(order.event_date)}</strong> — balance auto-invoices ${BALANCE_INVOICE_LEAD_DAYS} days before.`
       : order.balance_cents === 0
       ? `Preferred date: <strong>${safe(order.start_date || 'not given')}</strong> — paid in full. Confirm the exact time with them.`
       : `Preferred start: <strong>${safe(order.start_date || 'not given')}</strong> — send the balance from /admin → Orders → Mark Delivered.`;
@@ -2893,16 +3127,26 @@ async function runBalanceInvoiceSweep(env) {
   target.setUTCDate(target.getUTCDate() + BALANCE_INVOICE_LEAD_DAYS);
   const targetDate = target.toISOString().slice(0, 10);
 
+  // The day after a shoot: on-location content packages are delivered on
+  // the day itself, so their balance bills then, never before.
+  const delivered = new Date();
+  delivered.setUTCDate(delivered.getUTCDate() - 1);
+  const deliveredDate = delivered.toISOString().slice(0, 10);
+
   // Everything due within the window, not just the exact lead day: a sweep
   // that fails one morning retries the next, and a booking made inside the
   // window (event in 2 days) still gets its balance. invoiceBalance moves
   // the order to 'balance_invoiced', so nothing is billed twice.
   const { results } = await env.EMAIL_DB.prepare(
     `SELECT * FROM orders WHERE category = 'event' AND status = 'deposit_paid'
-       AND event_date >= ? AND event_date <= ?`
-  ).bind(today, targetDate).all();
+       AND event_date <= ?`
+  ).bind(targetDate).all();
 
   for (const order of results || []) {
+    // Content packages bill after the shoot; every other event booking bills
+    // inside the lead window. Past-date orders stay in the result set so a
+    // missed sweep bills the next morning, never twice.
+    if (isBalanceOnDelivery(order.service_id) ? order.event_date > deliveredDate : order.event_date < today) continue;
     try {
       await invoiceBalance(env, order);
     } catch (err) {
@@ -2916,13 +3160,13 @@ async function runBalanceInvoiceSweep(env) {
 // Uses Groq (same key as Roadmap). Full conversation history
 // passed on every request so the AI maintains context.
 // ─────────────────────────────────────────────────────────
-const CHAT_SYSTEM_PROMPT = `You are a customer service rep for SWRV On The Go (swrvonthego.pro) — a full-service creative agency founded by Swerve (Robert Birdsong), 25+ years in the music business. You are warm, direct, and knowledgeable. You speak like someone who has actually been in the room — not a chatbot, not a salesperson.
+const CHAT_SYSTEM_PROMPT = `You are a customer service rep for SWRV On The Go (swrvonthego.pro) — a full-service creative agency founded by Zion SWRV Birdsong (Robert Birdsong), 25+ years in the music business. You are warm, direct, and knowledgeable. You speak like someone who has actually been in the room — not a chatbot, not a salesperson.
 
 Your job: Help potential clients understand which SWRV services are right for them, answer questions about pricing and process, and guide them toward booking.
 
 WHAT SWRV OFFERS RIGHT NOW (nothing else is on offer at the moment):
 
-SWRV Coverage — event and brand content, fixed packages, booked and paid right on the site (swrvonthego.pro/content). Swerve's team comes to the event, captures the content, edits it, and posts it to the client's account before the event is over. Posting access is given through Meta Business Suite — never a password.
+SWRV Coverage — event and brand content, fixed packages, booked and paid right on the site (swrvonthego.pro/content). SWRV's team comes to the event, captures the content, edits it, and posts it to the client's account before the event is over. Half is paid today, half on delivery. Posting access is given through Meta Business Suite — never a password.
   - On The Go — $500 (1 hour on-site, 6 edited reels delivered same day)
   - The Drive-Through — $1,500 (2 hours on-site, pre-shoot questionnaire, custom mood board, content strategy, creative direction, iPhone + video, gimbal-stabilized footage, real-time posting, 12 edited reels, raw footage — most popular)
   - The Pull-Up — $2,500 (3 hours on-site, strategy call + concept, mood board + shot list, gimbal-stabilized footage, professional photographer, edited brand photos, up to 3 looks, real-time posting throughout, 12 edited reels, raw footage)
@@ -2937,11 +3181,11 @@ Websites (swrvonthego.pro/website-design):
 Zion Vocals — Zion SWRV Birdsong, professional vocalist and producer, 20+ years in music. Booked by the song, not the hour. Live at your event or on your record, booked and reserved with a 50% deposit on the site. When discussing these, speak like a premium professional: confident, polished, concise; lead with the result the client gets, then what's included; call the price the investment; never use the words cheap, affordable, budget or deal; don't mention any credits or claims beyond what's written here.
   - Zion Sings At Your Event — from $500, booked by the song. A live vocal moment for weddings, celebrations, corporate events, church services and private events, with or without guitar; song selection consultation included. The client chooses one option at checkout: One Song Live $500 (one song performed live); Custom Song $750 (an original song written and produced for the event, performed live); Two Songs Live $1,000 (two songs performed live). 50% deposit at checkout, balance invoiced before the event. Zion performs in person (no remote option). On-location travel in Atlanta $50; travel beyond Atlanta is quoted. It is priced per song, not by the hour or set length. The recording options (songwriting, 48-hour rush) don't apply to this one.
   - Vocal Production — Your Voice — $600. The client's own voice, produced at its best: a 2-hour directed session in the Birdsong Method, harmony arrangement, comping, tuning and cleaned stems; 5 days; 2 revision rounds. Options at checkout: songwriting +$200, 48-hour rush +50%, on-location session in Atlanta +$50. Mixing and mastering of the full song are not included.
-  Hooks, features and session vocals on other artists' records are no longer separate packages. For live vocals, point people to Zion Sings At Your Event; for anything else vocal, offer to pass their details to Swerve at info@swrvonthego.pro.
+  Hooks, features and session vocals on other artists' records are no longer separate packages. For live vocals, point people to Zion Sings At Your Event; for anything else vocal, offer to pass their details to SWRV at info@swrvonthego.pro.
   Rights: the client owns the recording; when Zion writes lyrics or melody he keeps his writer share, registered with BMI. Remote from anywhere in the world by default; in-studio sessions in Atlanta.
 
 Social Media — booked and paid on the site. Same premium, professional tone as above.
-  - Brand Plan Consultation — $100, paid in full at booking. A one-on-one session with Swerve to shape the client's brand plan: vision, audience, look, voice, the platforms and next steps that fit, with the plan and next steps in writing. They take The Roadmap before the session. The client picks a preferred date; the exact time is confirmed with them. The natural first step before the Social Brand Kit or monthly management.
+  - Brand Plan Consultation — $100, paid in full at booking. A one-on-one session with SWRV to shape the client's brand plan: vision, audience, look, voice, the platforms and next steps that fit, with the plan and next steps in writing. They take The Roadmap before the session. The client picks a preferred date; the exact time is confirmed with them. The $100 pays for SWRV's time. It is not a deposit and is not credited toward any project; projects are priced and paid separately. The natural first step before the Social Brand Kit or monthly management.
   - Social Brand Kit — $450, one-time (50% deposit, balance when delivered). A look the audience recognizes in one scroll: 30-minute brand discovery call, mood board, color palette with hex codes, font pairing, profile image and cover/banner graphics sized for each platform, 6 branded post templates, Instagram highlight covers, bio rewrite for each platform, brand board PDF and source files; 7 days; 2 revision rounds. Logo design not included.
   - Social Brand Management — $500/month for Instagram, month to month. SWRV runs the brand behind the scenes, in the client's voice: 12 feed posts a month (reels and carousels), stories 3 times a week, captions, hashtags and a posting schedule, monthly content gathering (we plan the shots, collect their photos and video, and create the graphics), comment and DM replies on weekdays, a monthly performance report and a 30-minute strategy call. Add platforms at checkout, per month: Facebook +$150, Threads +$100, LinkedIn +$200, TikTok +$250, YouTube +$300 (all six = $1,500/month). The first month is charged at checkout and Stripe bills the same total monthly after that; cancel anytime by emailing info@swrvonthego.pro before the next billing date. Access is given through Meta Business Suite and each platform's manager access, never a password. Paid ad spend and on-site shoots are not included.
   Both Social Media packages start from the client's long-term vision: after they pay, they take The Roadmap (swrvonthego.pro/roadmap, free, about 10 minutes), where they walk through their vision and answer the questionnaire so SWRV can build the brand from it. Explain that when relevant; the Roadmap is an onboarding step, not something to sell.
@@ -2953,7 +3197,7 @@ PAYMENT: Stripe — every major card, Apple Pay and Google Pay. Coverage, websit
 RULES:
 - Be specific — use exact package names and prices when relevant
 - Ask probing questions to understand what they're building
-- If someone asks for anything not listed above (music production, mixing, logos, full branding packages, video editing, podcasts, coaching, pitch decks, etc.), say it's being rebuilt into a package and isn't bookable yet, and offer to pass their details to Swerve via info@swrvonthego.pro — never quote an old price for it
+- If someone asks for anything not listed above (music production, mixing, logos, full branding packages, video editing, podcasts, coaching, pitch decks, etc.), say it's being rebuilt into a package and isn't bookable yet, and offer to pass their details to SWRV via info@swrvonthego.pro — never quote an old price for it
 - SWRV Coverage, websites, Zion Vocals and Social Media packages are fixed and bookable on the site — point people there instead of negotiating
 - Keep responses concise — 2-4 sentences max per reply unless they ask for detail
 - If they want to book, tell them to tap "Book a Session →" or scroll to the booking form
@@ -2967,7 +3211,7 @@ async function handleChat(request, env) {
   }
   if (!env.GROQ_API_KEY) {
     return new Response(JSON.stringify({
-      reply: "Hey! I'm temporarily offline but you can reach Swerve directly at info@swrvonthego.pro — usually responds within a few hours."
+      reply: "Hey! I'm temporarily offline but you can reach SWRV directly at info@swrvonthego.pro — usually responds within a few hours."
     }), { headers: jsonHeaders(request) });
   }
 
@@ -2987,7 +3231,7 @@ async function handleChat(request, env) {
         Authorization: `Bearer ${env.GROQ_API_KEY}`,
       },
       body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
+        model: 'openai/gpt-oss-120b',
         max_tokens: 300,
         temperature: 0.7,
         messages: [
@@ -3006,7 +3250,7 @@ async function handleChat(request, env) {
     }
 
     const data = await groqResponse.json();
-    const reply = data.choices?.[0]?.message?.content || "Let me connect you with Swerve directly — email info@swrvonthego.pro.";
+    const reply = data.choices?.[0]?.message?.content || "Let me connect you with SWRV directly — email info@swrvonthego.pro.";
 
     return new Response(JSON.stringify({ reply }), { headers: jsonHeaders(request) });
 
@@ -3447,7 +3691,7 @@ async function handleIntakeAI(request, env) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.GROQ_API_KEY}` },
         body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
+          model: 'openai/gpt-oss-120b',
           max_tokens: 400,
           temperature: 0.6,
           messages: [{ role: 'user', content: prompt }],
@@ -3476,7 +3720,7 @@ async function handleIntakeAI(request, env) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.GROQ_API_KEY}` },
         body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
+          model: 'openai/gpt-oss-120b',
           max_tokens: 800,
           temperature: 0.4,
           messages: [{ role: 'user', content: prompt }],
@@ -3803,4 +4047,19 @@ async function handleSaveVision(request, env) {
       status: 500, headers: { ...corsH, 'Content-Type': 'application/json' },
     });
   }
+}
+
+// Static assets. HTML is the one thing that must never be replayed from a
+// cache: it names the hashed bundle, so a stale copy pins the whole site to
+// an old build (Safari does this even with max-age=0). Hashed assets are
+// immutable, so only the document is forced to revalidate.
+async function serveAssets(request, env) {
+  const res = await env.ASSETS.fetch(request);
+  const type = res.headers.get('content-type') || '';
+  if (!type.includes('text/html')) return res;
+  const headers = new Headers(res.headers);
+  headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+  headers.set('Pragma', 'no-cache');
+  headers.delete('ETag');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }

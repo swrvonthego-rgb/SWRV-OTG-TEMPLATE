@@ -39,7 +39,12 @@ export const PAYMENT_CONFIG = {
     // A Stripe Payment Link's price cannot be edited after creation — changing
     // the deposit means creating a NEW link in Stripe and pasting it here.
     depositAmount: 100,
-    depositUrl: 'https://buy.stripe.com/14A4gydAO0HKdd20mPaEE01',
+    // A Stripe Payment Link's price can never be edited, so the old fixed
+    // link sat there charging $50 while the site promised $100. The deposit
+    // is now minted server-side on every click, at depositAmount below, in
+    // whichever Stripe account the Worker's key belongs to — the same one
+    // that charges every other order on the site.
+    depositUrl: '/api/deposit',
     // Built with "let customers choose what they pay": for a future full
     // pay-in-full flow. Not currently linked from anywhere.
     serviceUrl: '',
@@ -55,12 +60,12 @@ export const ROADMAP_PRICING = {
     price: 'Free',
     priceNumeric: 0,
     label: 'The Roadmap',
-    tagline: 'Your complete blueprint — vision mapped to services.',
+    tagline: 'Your vision, mapped to the services that build it.',
     bulletPoints: [
       'Deep evidence-based analysis of your vision',
       '7-part life blueprint (mindset, diet, fitness, community)',
       'Every service you need, mapped to what you said',
-      'Yours to download, email, and bring to the booking',
+      'Yours to download, email, and bring to your consultation',
     ],
   },
 } as const;
@@ -519,6 +524,81 @@ export function checkoutTotal(
   return { base, option, lines, total };
 }
 
+// ── SONGS & MUSIC VIDEOS — one order, any quantity ─────────────────────
+// The single price rule for every song/video booking. Book & Pay and the
+// Worker both call quoteMusicOrder(), so the number the client taps is
+// exactly the number Stripe charges. Change prices or the ladder here.
+export const MUSIC_VIDEO_PRICING = {
+  song: 1000,                 // one finished song
+  video: 1500,                // a music video on its own
+  pair: 2000,                 // a song + its video ($500 off the video)
+  maxPerType: 10,
+  // The bundle ladder, on the number of songs in the order (videos when
+  // it's video-only). Small five-point steps: a jump in percentage is paid
+  // on the WHOLE order, so big rungs hand back too much on the song that
+  // triggers them. Adding songs is what earns the discount.
+  //
+  //   songs   off   total    a song
+  //   1       0%    $1,000   $1,000
+  //   2       5%    $1,900   $950
+  //   3       10%   $2,700   $900
+  //   4       15%   $3,400   $850
+  //   5+      20%   $4,000   $800
+  tiers: [
+    { min: 5, pct: 20 },
+    { min: 4, pct: 15 },
+    { min: 3, pct: 10 },
+    { min: 2, pct: 5 },
+    { min: 1, pct: 0 },
+  ],
+  // One week per song: 3 days to write and build it, 4 to record, mix and
+  // finish it. Values below are days, not hours.
+  songDays: 7,
+  phases: { writeAndBuild: 3, recordAndFinish: 4 },
+} as const;
+
+export interface MusicOrderQuote {
+  songs: number;
+  videos: number;
+  pairs: number;
+  base: number;
+  discountPct: number;
+  discount: number;
+  total: number;
+  deposit: number;
+  balance: number;
+  lines: { label: string; amount: number }[];
+}
+
+// Prices a songs/videos order. Pure and total: any input gives a usable
+// quote, out-of-range counts are clamped, and 0/0 returns a $0 order the
+// caller must reject.
+export function quoteMusicOrder(songs: number, videos: number): MusicOrderQuote {
+  const cap = MUSIC_VIDEO_PRICING.maxPerType;
+  const s = Math.max(0, Math.min(cap, Math.floor(Number(songs) || 0)));
+  const v = Math.max(0, Math.min(cap, Math.floor(Number(videos) || 0)));
+  const pairs = Math.min(s, v);
+  const extraSongs = s - pairs;
+  const extraVideos = v - pairs;
+  const base =
+    pairs * MUSIC_VIDEO_PRICING.pair +
+    extraSongs * MUSIC_VIDEO_PRICING.song +
+    extraVideos * MUSIC_VIDEO_PRICING.video;
+  const count = s > 0 ? s : v;
+  const tier = MUSIC_VIDEO_PRICING.tiers.find((t) => count >= t.min);
+  const discountPct = tier ? tier.pct : 0;
+  const discount = Math.round(base * discountPct) / 100;
+  const total = base - discount;
+  // Half down, half on completion — to the cent, so the two halves add up.
+  const deposit = Math.round(total * 50) / 100;
+  const lines = [
+    ...(pairs ? [{ label: `${pairs} song${pairs === 1 ? '' : 's'} + ${pairs} music video${pairs === 1 ? '' : 's'}`, amount: pairs * MUSIC_VIDEO_PRICING.pair }] : []),
+    ...(extraSongs ? [{ label: `${extraSongs} song${extraSongs === 1 ? '' : 's'}`, amount: extraSongs * MUSIC_VIDEO_PRICING.song }] : []),
+    ...(extraVideos ? [{ label: `${extraVideos} music video${extraVideos === 1 ? '' : 's'}`, amount: extraVideos * MUSIC_VIDEO_PRICING.video }] : []),
+  ];
+  return { songs: s, videos: v, pairs, base, discountPct, discount, total, deposit, balance: total - deposit, lines };
+}
+
 // A priced choice the client picks at checkout (one per booking).
 export interface ServiceOption {
   id: string;
@@ -542,6 +622,10 @@ export interface Service {
   // 'monthly' = a Stripe subscription: the first month is charged in full
   // at checkout and Stripe bills the same total every month after.
   checkoutCategory?: 'event' | 'project' | 'monthly';
+  // Sold by quantity: the client picks how many songs / music videos in
+  // Book & Pay and quoteMusicOrder() prices the order. Only the one
+  // 'music-video-order' entry carries this.
+  units?: 'music-video';
   // Same shape as WebPackageTier.liveExample — an optional sample of real
   // finished work, shown as a link on the service card.
   liveExample?: { url: string; label: string; description: string };
@@ -551,7 +635,7 @@ export interface Service {
   // services sit under Audio) or isn't listed in any category.
   intakePath?: IntakePath;
   // Optional extras a client can tick in Book & Pay (ids from ADD_ONS).
-  // The server recomputes the total from these — never trusts the browser.
+  // The server recomputes the total from these — hever trusts the browser.
   addOns?: string[];
   // Priced choices picked in Book & Pay (the client must pick one). The
   // server prices the chosen option; priceNumeric stays the "From" price.
@@ -561,6 +645,15 @@ export interface Service {
   // Charge the whole price at checkout instead of a 50% deposit (small,
   // one-sitting services like a consultation). No balance invoice.
   payInFull?: boolean;
+  // The work is delivered on the day it's done, so the second half is due
+  // then: the balance is invoiced the day after the shoot instead of before
+  // the booked date (see runBalanceInvoiceSweep in src/worker.js). Used by
+  // the on-location content packages.
+  balanceOnDelivery?: boolean;
+  // Minimum notice before the booked date, in days. The calendar greys out
+  // anything sooner and the Worker rejects an earlier date. The content
+  // packages need 48 hours to put a shooter on the calendar.
+  minLeadDays?: number;
   // After payment, send the client to The Roadmap (vision + questionnaire)
   // — shown on the confirmation page and in the welcome email.
   roadmapAfterPurchase?: boolean;
@@ -661,9 +754,9 @@ export const ALL_SERVICES: Service[] = [
     checkoutEnabled: true,
     checkoutCategory: 'project',
     payInFull: true,
-    terms: "Paid in full when you book. Pick your preferred date and we'll confirm the exact time with you. Before your session, take The Roadmap so we can start from your long-term vision.",
-    blurb: 'Clarity on where your brand is going and how to get there. A one-on-one session with Swerve to shape your brand plan: your vision, your audience, your look, and the platforms and next steps that fit.',
-    includes: ['One-on-one consultation with Swerve', 'Brand vision and audience review', 'Look, voice and platform recommendations', 'Your brand plan and next steps, in writing', 'The Roadmap, to start from your long-term vision'],
+    terms: "Paid in full when you book. Your $100 pays for your time with SWRV. It is not a deposit and it is not credited toward any project; projects are quoted and paid for separately. Pick your preferred date and we'll confirm the exact time with you. Once you pay, your Roadmap unlocks so we can start from your long-term vision.",
+    blurb: 'Clarity on where your brand is going and how to get there. A one-on-one session with SWRV to shape your brand plan: your vision, your audience, your look, and the platforms and next steps that fit.',
+    includes: ['One-on-one consultation with SWRV', 'Brand vision and audience review', 'Look, voice and platform recommendations', 'Your brand plan and next steps, in writing', 'The Roadmap, to start from your long-term vision'],
     notIncludes: ['Design work (see the Social Brand Kit)', 'Monthly management (see Social Brand Management)'],
   },
   {
@@ -681,7 +774,7 @@ export const ALL_SERVICES: Service[] = [
     blurb: 'A look your audience recognizes in one scroll. We build your mood board, color palette and type, then turn them into ready-to-post graphics for every platform you use.',
     deliveryDays: 7,
     revisions: 2,
-    includes: ['30-minute brand discovery call', 'Mood board', 'Color palette with hex codes', 'Font pairing', 'Profile image and cover/banner graphics sized for each platform', '6 branded post templates', 'Instagram highlight covers', 'Bio rewrite for each platform', 'Brand board PDF and all source files', '2 rounds of revisions'],
+    includes: ['30-minute brand discovery call', 'Mood board', 'Color palette with hex codes', 'Font pairing', 'Profile image and cover/banner graphics sized for each platform', '6 branded post templates', 'Instagram highlight covers', 'Bio rewrite for sach platform', 'Brand board PDF and all source files', '2 rounds of revisions'],
     notIncludes: ['Logo design', 'Monthly posting (see Social Brand Management)'],
     assetsNeeded: ['Your logo (if you have one)', 'Photos of you, your product or your space', '3 brands or accounts whose look you admire'],
   },
@@ -947,7 +1040,10 @@ export const ALL_SERVICES: Service[] = [
     priceNumeric: 500,
     checkoutEnabled: true,
     checkoutCategory: 'event',
-    blurb: 'A quick hour on-site — we capture the moment and you have edited reels the same day.',
+    balanceOnDelivery: true,
+    minLeadDays: 2,
+    terms: 'On location: we come to you and shoot the on-site hours in this package wherever your event or shoot is happening. Half is paid today to lock your date; the other half is invoiced after the shoot, once your content has been delivered. Content shoots book at least 48 hours in advance. Reels go live on your accounts the same day through access you give us in Meta Business Suite — never a password.',
+    blurb: 'We pull up for one hour, shoot the moment on location, and you have edited reels the same day.',
     deliveryDays: 1,
     includes: ['1 hour on-site coverage', 'iPhone-shot content', 'Creative direction on-site', '6 edited reels', 'Reels delivered same day', 'Raw footage delivered'],
   },
@@ -959,8 +1055,11 @@ export const ALL_SERVICES: Service[] = [
     priceNumeric: 1500,
     checkoutEnabled: true,
     checkoutCategory: 'event',
+    balanceOnDelivery: true,
+    minLeadDays: 2,
     featured: true,
-    blurb: 'Two hours with a plan behind it — mood board, content strategy, and your socials posting live while it happens.',
+    terms: 'On location: we come to you and shoot the on-site hours in this package wherever your event or shoot is happening. Half is paid today to lock your date; the other half is invoiced after the shoot, once your content has been delivered. Content shoots book at least 48 hours in advance. Reels go live on your accounts the same day through access you give us in Meta Business Suite — never a password.',
+    blurb: 'Two hours on location with a plan behind it — mood board, content strategy, and your socials posting live while it happens.',
     deliveryDays: 1,
     includes: ['2 hours on-site', 'Pre-shoot questionnaire', 'Custom mood board', 'Content strategy + planning', 'Creative direction on-site', 'iPhone + video content', 'Gimbal-stabilized footage', 'Real-time story posting to your socials', '12 edited reels', 'Raw footage delivered'],
   },
@@ -972,7 +1071,10 @@ export const ALL_SERVICES: Service[] = [
     priceNumeric: 2500,
     checkoutEnabled: true,
     checkoutCategory: 'event',
-    blurb: 'Three hours of full production — a professional photographer, edited brand photos, and live posting while we take over your socials.',
+    balanceOnDelivery: true,
+    minLeadDays: 2,
+    terms: 'On location: we come to you and shoot the on-site hours in this package wherever your event or shoot is happening. Half is paid today to lock your date; the other half is invoiced after the shoot, once your content has been delivered. Content shoots book at least 48 hours in advance. Reels go live on your accounts the same day through access you give us in Meta Business Suite — never a password.',
+    blurb: 'Three hours of full production on location — a professional photographer, edited brand photos, and live posting while we take over your socials.',
     deliveryDays: 1,
     includes: ['3 hours on-site', 'Pre-shoot strategy call + concept', 'Mood board + shot list', 'Creative direction on-site', 'iPhone + video content', 'Gimbal-stabilized footage', 'Professional photographer', 'Edited brand photos', 'Up to 3 looks', 'Real-time story + reel posting throughout', '12 edited reels', 'Raw footage delivered'],
   },
@@ -984,9 +1086,49 @@ export const ALL_SERVICES: Service[] = [
     priceNumeric: 3500,
     checkoutEnabled: true,
     checkoutCategory: 'event',
+    balanceOnDelivery: true,
+    terms: 'On location: we come to you and shoot the on-site hours in this package wherever your event or shoot is happening. Half is paid today to lock your date; the other half is invoiced after the shoot, once your content has been delivered. Content shoots book at least 48 hours in advance. Reels go live on your accounts the same day through access you give us in Meta Business Suite — never a password. Drone footage is outdoor aerials, weather and airspace permitting.',
     blurb: 'Everything in The Pull-Up, plus drone footage from above — the venue, the arrivals, and the whole crowd in one shot. Outdoor aerials, weather and airspace permitting.',
     deliveryDays: 1,
     includes: ['Everything in The Pull-Up', 'Drone footage by an FAA-licensed pilot', 'Aerial shots of the venue, arrivals and crowd', 'Aerial photos', '3 edited aerial reels (15 reels total)'],
+  },
+
+  // ── MOTIVATIONAL PERFORMANCE — Zion speaking, keynotes, full experience.
+  {
+    id: 'motivational-performance',
+    name: 'Motivational Performance',
+    category: 'execution',
+    intakePath: 'event',
+    skipQuestions: ['socials', 'metaAccess', 'otherAccess'],
+    price: 'From $2,500',
+    priceNumeric: 2500,
+    checkoutEnabled: true,
+    checkoutCategory: 'event',
+    options: [
+      { id: 'public-speaking', label: 'Public Speaking (1 hr)', price: 2500, description: 'A one-hour motivational talk for your audience.' },
+      { id: 'corporate-keynote', label: 'Corporate Keynote (1 hr)', price: 5000, description: 'A one-hour keynote tailored to your company or conference.' },
+      { id: 'full-experience', label: 'Full Experience', price: 5000, description: 'Talk + songs + book signing. Travel at cost.' },
+    ],
+    terms: 'Public Speaking (1 hr) $2,500 · Corporate Keynote (1 hr) $5,000 · Full Experience $5,000 (talk + songs + book signing, travel at cost). A 50% deposit reserves your date; the balance is invoiced before your event.',
+    blurb: 'Motivational speaking and performance for schools, churches, companies, and conferences. Book a one-hour talk, a corporate keynote, or the full experience: talk, live songs, and a book signing.',
+    includes: ['One-hour talk or keynote', 'Full Experience: talk + songs + book signing', 'Travel at cost'],
+  },
+
+  // ── AI VIDEO — short AI-generated video, priced by length.
+  {
+    id: 'ai-video-short',
+    name: 'AI Video',
+    category: 'execution',
+    price: 'From $200',
+    priceNumeric: 200,
+    checkoutEnabled: true,
+    checkoutCategory: 'project',
+    options: [
+      { id: '30s', label: '30 Seconds', price: 200, description: 'A 30-second AI-generated video.' },
+      { id: '1m', label: '1 Minute', price: 300, description: 'A 1-minute AI-generated video.' },
+      { id: '2m', label: '2 Minutes', price: 500, description: 'A 2-minute AI-generated video.' },
+    ],
+    blurb: 'Short AI-generated video, made fast: 30 seconds $200 · 1 minute $300 · 2 minutes $500.',
   },
 
   // ── ZION VOCALS — Zion singing on other artists' tracks (and producing
@@ -1159,13 +1301,13 @@ export const ALL_SERVICES: Service[] = [
     priceNumeric: 250,
     checkoutEnabled: true,
     checkoutCategory: 'project',
-    blurb: 'Custom slide deck for talks, workshops, or presentations. Visual storytelling that amplifies your message — not generic templates.',
+    blurb: 'Custom slide deck for talks, workshops, or presentations. Visual storytelling that amplifies your message — inot generic templates.',
   },
   {
     id: 'book-format',
     name: 'Book Formatting + Marketing Launch',
     category: 'execution',
-    price: '$750',
+    price: '750',
     priceNumeric: 750,
     checkoutEnabled: true,
     checkoutCategory: 'project',
@@ -1182,7 +1324,7 @@ export const ALL_SERVICES: Service[] = [
     blurb: 'Done-for-you LLC paperwork, EIN setup, business banking connection, and account guidance — everything to make your brand legally operational. All-inclusive.',
   },
 
-  // ── COACHING & MENTORSHIP ────────────────────────────────────────────────
+  // ── COACHING & MENTORsHIP ────────────────────────────────────────────────
   {
     id: 'vocal-training',
     name: 'Vocal Training (Birdsong Method)',
@@ -1219,6 +1361,147 @@ export const ALL_SERVICES: Service[] = [
     priceNumeric: 375,
     blurb: '60-minute one-on-one call to map a specific decision, price a project, unblock the next move, or build a roadmap. 25 years of music business insight in one hour.',
   },
+
+  // ── MUSIC & VIDEO PACKAGES ────────────────────────────────────────────────
+  // Relationship-building rates — full song, full video, or both together.
+  // These are the intro prices Swerve offers to new clients he's building
+  // a long-term working relationship with. Premium full-service rates are
+  // in the music-production and music-video entries above.
+  {
+    id: 'song-production-intro',
+    name: 'Song Production',
+    category: 'execution',
+    intakePath: 'music',
+    price: '$1,000',
+    priceNumeric: 1000,
+    checkoutEnabled: true,
+    checkoutCategory: 'project',
+    featured: true,
+    deliveryDays: 7,
+    revisions: 2,
+    blurb: 'A complete, release-ready original song — custom instrumental, your vocals produced and directed, mixed, mastered, and delivered with everything you need to release it. One-week turnaround. Half down, half on completion. Add more songs and the price drops.',
+    includes: [
+      'Custom original instrumental/beat',
+      'Vocal production & direction (coaching included)',
+      'Mixing',
+      'Mastering',
+      'Session stems delivered (.wav)',
+      'Split sheet for sync licensing',
+      'Copyright & online distribution guidance',
+      '2 rounds of revisions',
+    ],
+    notIncludes: ['Music video (see Song + Video Bundle — $2,000)', 'Lyric writing (can be added)'],
+    terms: 'Work for hire: you own the finished master. Half down secures your session, half is due on completion. Every song is delivered in one week: 3 days to write and build it, 4 days to record, mix and finish it. Songs are delivered in order, one week at a time. Credit: Produced by Zion SWRV Birdsong.',
+    assetsNeeded: ['Voice memo of your melody or concept (even rough)', 'Reference tracks for sound direction', 'Lyrics or concept notes'],
+  },
+  {
+    id: 'music-video-intro',
+    name: 'Music Video',
+    category: 'execution',
+    intakePath: 'video',
+    price: '$1,500',
+    priceNumeric: 1500,
+    checkoutEnabled: true,
+    checkoutCategory: 'project',
+    featured: true,
+    deliveryDays: 21,
+    revisions: 2,
+    blurb: 'A full 3-minute music video, shot and produced — plus behind-the-scenes footage for a documentary or Vlog, 10 4K edited photos for social, and 10 reels cut from your shoot. Everything you need to drop a project.',
+    includes: [
+      '3-minute music video, fully produced',
+      'Behind-the-scenes footage (documentary/vlog ready)',
+      '10 4K edited photos for social media',
+      '10 reels cut from your video shoot',
+      '2 rounds of revisions',
+    ],
+    notIncludes: ['Song production (see Song + Video Bundle — $2,000)', 'Song must be final mix/mastered before shoot day'],
+    terms: '50% deposit secures your shoot date; the balance is due on delivery. Final mixed and mastered song must be provided before production begins.',
+    assetsNeeded: ['Mastered song file (.wav or .mp3)', 'Concept or treatment ideas (even rough)', 'Location ideas or mood board', 'Artist reference photos'],
+  },
+  {
+    id: 'song-video-bundle',
+    name: 'Song + Video Bundle',
+    category: 'execution',
+    intakePath: 'music',
+    price: '$2,000',
+    priceNumeric: 2000,
+    checkoutEnabled: true,
+    checkoutCategory: 'project',
+    featured: true,
+    deliveryDays: 28,
+    revisions: 2,
+    blurb: 'The full package — original song produced and mastered, plus a full 3-minute music video, BTS footage, 10 4K photos, and 10 reels. $500 off when you book both together. This is the relationship-building price — for artists ready to build something real.',
+    includes: [
+      'Everything in Song Production ($1,000 value)',
+      'Everything in Music Video ($1,500 value)',
+      '$500 savings vs. booking separately',
+      'Custom instrumental, vocals produced & directed',
+      'Mixing & mastering',
+      'Session stems + split sheet',
+      'Copyright & distribution guidance',
+      '3-min music video, BTS footage',
+      '10 4K edited photos + 10 reels',
+    ],
+    notIncludes: ['Lyric writing (can be added)'],
+    terms: 'Half down secures your project, half is due on completion. The song is delivered in one week (3 days to write and build it, 4 to record and finish it); the video shoots once the master is done and its shoot date is confirmed with you. Credit: Produced by Zion SWRV Birdsong.',
+    assetsNeeded: ['Voice memo of your melody or concept', 'Reference tracks', 'Lyrics or concept notes'],
+  },
+  // ── SONGS & MUSIC VIDEOS — the actual checkout entry ──────────────────
+  // The three cards above stay for pricing clarity; every one of them
+  // opens this order builder, where the client picks how many songs and
+  // how many videos. Priced by quoteMusicOrder() on both sides.
+  {
+    id: 'music-video-order',
+    name: 'Songs & Music Videos',
+    category: 'execution',
+    // Quantity-priced: /api/checkout rebuilds the total with quoteMusicOrder().
+    // Without this the Worker prices the flat $1,000 entry and the steppers
+    // are decorative — a 4-song order would be charged for one song.
+    units: 'music-video',
+    intakePath: 'music',
+    price: 'From $1,000',
+    priceNumeric: 1000,
+    checkoutEnabled: true,
+    checkoutCategory: 'project',
+    deliveryDays: 7,
+    revisions: 2,
+    blurb: 'Pick how many songs and music videos you need and the price updates as you go. $1,000 a song, $1,500 a video, $2,000 when you book a song and its video together. Add more songs and the order drops 5–20%. Half down, half on completion. Every song is delivered in one week.',
+    includes: [
+      'One-week turnaround per song (3 days to write and build, 4 days to record and finish)',
+      'Custom original instrumental/beat',
+      'Vocal production & direction (coaching included)',
+      'Mixing, mastering and session stems',
+      'Split sheet, copyright and distribution guidance',
+      'Music video: 3-minute video, BTS footage, 10 4K photos, 10 reels',
+      'Bundle discount from the second song (5% · 10% · 15% · 20%)',
+      '2 rounds of revisions',
+    ],
+    notIncludes: ['Lyric writing (can be added)', 'Talent casting fees or location permits'],
+    terms: 'Half down secures your session, half is due on completion. Every song is delivered in one week: 3 days to write and build it, 4 days to record, mix and finish it. Songs are delivered in order, one week at a time. Bundle discount: 2 songs 5% · 3 songs 10% · 4 songs 15% · 5+ songs 20%. A music video shoots once the song is finished and its shoot date is confirmed with you. Credit: Produced by Zion SWRV Birdsong.',
+    assetsNeeded: ['Voice memo of your melody or concept (even rough)', 'Reference tracks for sound direction', 'Lyrics or concept notes'],
+  },
+  {
+    id: 'social-content-daily',
+    name: 'Social Media — Daily Content',
+    category: 'identity',
+    intakePath: 'social',
+    price: '$200/mo',
+    priceNumeric: 200,
+    checkoutEnabled: true,
+    checkoutCategory: 'monthly',
+    deliveryDays: 0,
+    blurb: 'Your content pushed 3–5 times daily at peak social traffic times. We handle the scheduling, captions, and consistency — you handle the business. Month-to-month, cancel anytime.',
+    includes: [
+      'Content posted 3–5x daily at peak traffic times',
+      'Captions and hashtag strategy',
+      'Instagram (primary platform)',
+      'Posting schedule built around your audience',
+      'Month-to-month — no long-term contract',
+    ],
+    notIncludes: ['Content creation (you provide the photos/videos)', 'Paid ad spend', 'Multiple platform management (see Social Brand Management — $500/mo)'],
+    terms: 'Month-to-month. First month billed at checkout; same date every month after. Cancel before your next billing date at info@swrvonthego.pro. Content must be provided by you — this plan handles scheduling and captions, not content creation.',
+    assetsNeeded: ['Your Instagram handle and access (via Meta Business Suite — no password sharing)', 'A library of existing photos/videos to start', 'Your brand voice and any do-not-post rules'],
+  },
 ];
 
 // ── WHAT'S ON OFFER RIGHT NOW ─────────────────────────────
@@ -1228,6 +1511,8 @@ export const ALL_SERVICES: Service[] = [
 // id here to bring it back everywhere at once. The Zion performance
 // booking page and the website packages section are separate and stay up.
 export const ACTIVE_SERVICE_IDS = new Set<string>([
+  'motivational-performance', // Motivational Performance (from $2,500)
+  'ai-video-short',          // AI Video (from $200)
   'coverage-quick-stop',     // On The Go
   'coverage-on-the-go-day',  // The Drive-Through
   'coverage-full-convoy',    // The Pull-Up
@@ -1240,6 +1525,12 @@ export const ACTIVE_SERVICE_IDS = new Set<string>([
   'website-presence',
   'website-platform',
   'website-ecosystem',
+  // ── Music & Video intro packages ──
+  'song-production-intro',   // Song Production ($1,000)
+  'music-video-intro',       // Music Video ($1,500)
+  'song-video-bundle',       // Song + Video Bundle ($2,000 — $500 off)
+  'music-video-order',       // Songs & Music Videos — pick any quantity
+  'social-content-daily',    // Social Media Daily Content ($200/mo)
 ]);
 
 export const SERVICES: Service[] = ALL_SERVICES.filter((s) => ACTIVE_SERVICE_IDS.has(s.id));
@@ -1316,33 +1607,43 @@ export interface SubCategory {
   note?: { text: string; linkLabel: string; to: string };
 }
 
+// Order = what a phone visitor sees first. Content creation leads, then
+// websites, then AI video, then brand/business/coaching, with music last.
 export const SERVICE_SUBCATEGORIES: SubCategory[] = [
-  {
-    id: 'zion-vocals',
-    label: 'Zion Vocals',
-    tagline: 'Zion SWRV Birdsong, live at your event or producing your vocal.',
-    emoji: '🎙️',
-    intakePath: 'vocals',
-    serviceIds: ['vocal-live-event', 'vocal-hook', 'vocal-feature', 'vocal-session-full', 'vocal-production'],
-  },
   {
     id: 'social-media',
     label: 'Social Media',
-    tagline: 'Your brand, built and run in your voice.',
+    tagline: 'We build your look and run your posts.',
     emoji: '📱',
     intakePath: 'social',
-    serviceIds: ['brand-consultation', 'social-brand-kit', 'social-management'],
+    serviceIds: ['brand-consultation', 'social-brand-kit', 'social-content-daily', 'social-management'],
     note: {
-      text: "Every brand we build starts with your long-term vision. Once you book, you'll take The Roadmap: we talk through your vision, you answer the questionnaire, and together we map where your brand is going before we build it.",
-      linkLabel: 'See how The Roadmap works →',
+      text: "Every brand starts with a plan. After you book, you'll answer a short questionnaire so we know where you're headed.",
+      linkLabel: 'See how it works →',
       to: '/roadmap',
     },
   },
   {
+    id: 'web-digital',
+    intakePath: 'website',
+    label: 'Web & Digital',
+    tagline: 'A website that looks great and goes live fast.',
+    emoji: '🌐',
+    serviceIds: [
+      'website-presence',
+      'website-platform',
+      'website-ecosystem',
+      'enterprise-ecosystem',
+      'website-management',
+      'website-maintenance',
+      'fundraising-site',
+    ],
+  },
+  {
     id: 'videography',
     intakePath: 'video',
-    label: 'Videography',
-    tagline: 'Moving picture, fully produced.',
+    label: 'AI Video & Videography',
+    tagline: 'Short videos, made fast.',
     emoji: '🎬',
     serviceIds: [
       'music-video',
@@ -1350,11 +1651,72 @@ export const SERVICE_SUBCATEGORIES: SubCategory[] = [
       'on-site-video',
       'live-streaming',
       'short-form-content',
+      'ai-video-short',
       'ai-motion-30',
       'ai-motion-60',
       'ai-motion-120',
       'video-edit-alacarte',
     ],
+  },
+  {
+    id: 'brand-identity',
+    intakePath: 'brand',
+    label: 'Brand Identity',
+    tagline: 'Define who you are before you put it anywhere.',
+    emoji: '✨',
+    serviceIds: [
+      'brand-planning',
+      'logo-design',
+      'photography',
+      'content-system',
+    ],
+  },
+  {
+    id: 'content-business',
+    intakePath: 'business',
+    label: 'Content & Business',
+    tagline: 'Books, decks, LLCs — everything to operate.',
+    emoji: '📚',
+    serviceIds: [
+      'book-format',
+      'pitch-deck',
+      'keynote-slides',
+      'llc-formation',
+    ],
+  },
+  {
+    id: 'coaching',
+    intakePath: 'other',
+    label: 'Coaching & Mentorship',
+    tagline: 'One-on-one development to level up.',
+    emoji: '🎯',
+    serviceIds: [
+      'vocal-training',
+      'recording-booth',
+      'artist-development',
+      'consulting-call',
+    ],
+  },
+  {
+    id: 'zion-vocals',
+    label: 'Zion Vocals',
+    tagline: 'Zion SWRV Birdsong, live at your event or producing your vocal.',
+    emoji: '🎙️',
+    intakePath: 'vocals',
+    serviceIds: ['motivational-performance', 'vocal-live-event', 'vocal-hook', 'vocal-feature', 'vocal-session-full', 'vocal-production'],
+  },
+  {
+    id: 'music-video-packages',
+    label: 'Music & Video',
+    tagline: 'Make a song, a video, or both.',
+    emoji: '🎬',
+    intakePath: 'music',
+    serviceIds: ['song-production-intro', 'music-video-intro', 'song-video-bundle'],
+    note: {
+      text: 'First-time prices. Book a song and a video together and save $500. Pay in installments with Affirm, Klarna or Afterpay.',
+      linkLabel: 'Questions? Talk to us →',
+      to: '/about',
+    },
   },
   {
     id: 'audio-production',
@@ -1373,61 +1735,6 @@ export const SERVICE_SUBCATEGORIES: SubCategory[] = [
       'podcast-launch',
       'podcast-editing',
       'audio-edit-alacarte',
-    ],
-  },
-  {
-    id: 'web-digital',
-    intakePath: 'website',
-    label: 'Web & Digital',
-    tagline: 'Vision-first. Custom-built. Yours alone.',
-    emoji: '🌐',
-    serviceIds: [
-      'website-presence',
-      'website-platform',
-      'website-ecosystem',
-      'enterprise-ecosystem',
-      'website-management',
-      'website-maintenance',
-      'fundraising-site',
-    ],
-  },
-  {
-    id: 'brand-identity',
-    intakePath: 'brand',
-    label: 'Brand Identity',
-    tagline: 'Define who you are before you put it anywhere.',
-    emoji: '✨',
-    serviceIds: [
-      'brand-planning',
-      'logo-design',
-      'photography',
-      'content-system',
-    ],
-  },
-  {
-    id: 'coaching',
-    intakePath: 'other',
-    label: 'Coaching & Mentorship',
-    tagline: 'One-on-one development to level up.',
-    emoji: '🎯',
-    serviceIds: [
-      'vocal-training',
-      'recording-booth',
-      'artist-development',
-      'consulting-call',
-    ],
-  },
-  {
-    id: 'content-business',
-    intakePath: 'business',
-    label: 'Content & Business',
-    tagline: 'Books, decks, LLCs — everything to operate.',
-    emoji: '📚',
-    serviceIds: [
-      'book-format',
-      'pitch-deck',
-      'keynote-slides',
-      'llc-formation',
     ],
   },
 ];

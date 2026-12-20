@@ -9,8 +9,11 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    // The homepage request must reach the Worker so byob.swrvonthego.pro can serve the BYOB Timer at its root.
-    "run_worker_first": true
+    // Page requests must reach the Worker, otherwise Cloudflare's asset
+    // layer answers them first and the document keeps its cacheable headers
+    // (a stale copy pins a visitor to an old build). Hashed build assets
+    // and images still bypass the Worker so they stay immutable-cacheable.
+    "run_worker_first": ["/*", "!/assets/*", "!/images/*", "!/favicon.ico", "!/robots.txt", "!/sitemap.xml", "!/sw.js"]
   },
   "r2_buckets": [
     { "binding": "UPLOADS", "bucket_name": "swrv-uploads" }

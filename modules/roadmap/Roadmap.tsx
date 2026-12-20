@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import './roadmap.css';
 import { RoadmapConfig, SWRV_ROADMAP_CONFIG, Theme } from './config';
 import { RoadmapResult, ScreenId } from './types';
@@ -8,6 +9,7 @@ import { PHASE_2_QUESTIONS } from './phase2-questions';
 import { isRoadmapStartIntent } from '../../deepLink';
 import { attributionSummary } from '../../attribution';
 import { RoadmapTour, TourStep } from './RoadmapTour';
+import { CheckoutModal, type CheckoutService } from '../services-menu/CheckoutModal';
 
 // ── Mic guide + live status ───────────────────────────────────────────
 // A small legend that shows the visitor how the voice button works — tap
@@ -177,6 +179,30 @@ const ls = {
 // ════════════════════════════════════════════════════════════
 // COMPONENT
 // ════════════════════════════════════════════════════════════
+// ── Match the AI's recommended service names to the real catalog ──────────
+// The AI sometimes varies punctuation or wording ("Website — The Ecosystem",
+// non-breaking hyphens, "Social Media — Daily Content"), so exact matching
+// misses. Normalize, then fall back to the best word overlap.
+const normName = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+function matchService(name: string): (typeof SERVICES)[number] | undefined {
+  const n = normName(name || '');
+  if (!n) return undefined;
+  const exact = SERVICES.find((x) => normName(x.name) === n);
+  if (exact) return exact;
+  const words = new Set(n.split(' ').filter((w) => w.length > 2));
+  let best: (typeof SERVICES)[number] | undefined;
+  let bestScore = 0;
+  for (const svc of SERVICES) {
+    const sw = new Set(normName(svc.name).split(' ').filter((w) => w.length > 2));
+    if (!sw.size || !words.size) continue;
+    let hit = 0;
+    sw.forEach((w) => { if (words.has(w)) hit++; });
+    const score = hit / Math.max(sw.size, words.size);
+    if (score > bestScore) { bestScore = score; best = svc; }
+  }
+  return bestScore >= 0.6 ? best : undefined;
+}
+
 export const Roadmap: React.FC<RoadmapProps> = ({
   isOpen,
   onClose,
@@ -243,6 +269,44 @@ export const Roadmap: React.FC<RoadmapProps> = ({
   // ── First-run walkthrough (coach-marks) ─────────────────────────────
   const TOUR_KEY = 'swrv_rm_tour_v1';
   const [tourOpen, setTourOpen] = useState(false);
+  // A recommended package the visitor chose to book straight from their results.
+  const [bookService, setBookService] = useState<CheckoutService | null>(null);
+  // ── Access lock: the SWRV Roadmap is only for paid consultations ───────
+  // A paid client arrives from their personal link (?email=…&t=…). The server
+  // checks it against a paid order; everyone else sees the booking gate.
+  const gatedTenant = !tenantSlug || tenantSlug === 'swrv';
+  const [access, setAccess] = useState<'checking' | 'ok' | 'denied'>(gatedTenant ? 'checking' : 'ok');
+  const accessRef = useRef<{ email: string; token: string }>({ email: '', token: '' });
+  useEffect(() => {
+    if (!gatedTenant) return;
+    const qp = new URLSearchParams(window.location.search);
+    let email = qp.get('email') || '';
+    let token = qp.get('t') || '';
+    if (!email || !token) {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem('swrv_rm_access') || 'null');
+        if (saved?.email && saved?.token) { email = saved.email; token = saved.token; }
+      } catch { /* ignore */ }
+    }
+    if (!email || !token) { setAccess('denied'); return; }
+    let cancelled = false;
+    fetch(`/api/roadmap-access?email=${encodeURIComponent(email)}&t=${encodeURIComponent(token)}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (cancelled) return;
+        if (d?.ok) {
+          accessRef.current = { email, token };
+          try { sessionStorage.setItem('swrv_rm_access', JSON.stringify({ email, token })); sessionStorage.setItem('swrv_rm_paid', '1'); } catch { /* ignore */ }
+          setAccess('ok');
+          setScreen((cur) => (cur === 'paywall' ? 'intro' : cur));
+        } else {
+          try { sessionStorage.removeItem('swrv_rm_access'); } catch { /* ignore */ }
+          setAccess('denied');
+        }
+      })
+      .catch(() => { if (!cancelled) setAccess('denied'); });
+    return () => { cancelled = true; };
+  }, [gatedTenant]);
   const TOUR_STEPS: TourStep[] = [
     {
       selector: '.music-toggle',
@@ -337,8 +401,15 @@ export const Roadmap: React.FC<RoadmapProps> = ({
   const [progress, setProgress] = useState(0);
 
   // ── User input ────────────────────────────────────────────
-  const [userName, setUserName] = useState('');
-  const [userEmail, setUserEmail] = useState('');
+  // The link sent after a paid consultation carries ?name= and ?email=, so
+  // they never retype it and their Roadmap is tied to their payment.
+  const linkParam = (k: string) => {
+    if (typeof window === 'undefined') return '';
+    const v = new URLSearchParams(window.location.search).get(k) || '';
+    return k === 'email' ? (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? v : '') : v.slice(0, 60);
+  };
+  const [userName, setUserName] = useState(() => linkParam('name'));
+  const [userEmail, setUserEmail] = useState(() => linkParam('email'));
   const [nameError, setNameError] = useState(false);
   const [vision, setVision] = useState('');
   // Results screen email form
@@ -418,6 +489,8 @@ const [resultsCelebrated, setResultsCelebrated] = useState(false);
   const skinToggleRef = useRef<HTMLButtonElement>(null);
   const musicPanelRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  // The intro video is opt-in: it only appears (and plays) when someone asks for help.
+  const [showHelpVideo, setShowHelpVideo] = useState(false);
   const musicToggleRef = useRef<HTMLButtonElement>(null);
 
   // ── Speech recognition ───────────────────────────────────
@@ -807,6 +880,8 @@ const [resultsCelebrated, setResultsCelebrated] = useState(false);
             tenantSlug: tenantSlug || 'swrv',
             name: userName,
             email: userEmail || undefined,
+            accessEmail: accessRef.current.email || undefined,
+            accessToken: accessRef.current.token || undefined,
             rawVision: visionText,
             userMessage: `Name: ${userName}\nEmail: ${userEmail || 'not provided'}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nPHASE 1 — THEIR VISION (told in their own words)\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n${visionText}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nPHASE 2 — THE 16 GUIDED QUESTIONS\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n${phase2Block || '(no Phase 2 answers provided)'}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nNow combine both phases into the final assessment. Phase 1 shows you what they see. Phase 2 shows you who they are. Weave them into one complete blueprint.`,
           }),
@@ -816,6 +891,7 @@ const [resultsCelebrated, setResultsCelebrated] = useState(false);
 
         if (!res.ok) {
           const errData = await res.json().catch(() => ({} as any));
+          if (res.status === 403 && errData.error === 'roadmap_locked') setAccess('denied');
           throw new Error(errData.error || `HTTP ${res.status}`);
         }
 
@@ -902,29 +978,17 @@ const [resultsCelebrated, setResultsCelebrated] = useState(false);
     return () => window.clearTimeout(t);
   }, [screen, timeRemaining, words, showToast]);
 
-  // ── Video autoplay: play intro video as soon as Roadmap opens ──
-  // Pause it when user navigates away from intro screen or closes Roadmap.
+  // ── Intro video: plays only after the visitor taps "Need help?" ──
+  // Paused again when they leave the intro screen or close the Roadmap.
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-
-    if (isOpen && screen === 'intro') {
-      // Try to play with sound; if blocked, fall back to muted autoplay
-      const playPromise = video.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(() => {
-          // Browser blocked autoplay with sound — try muted as fallback
-          video.muted = true;
-          video.play().catch(() => {
-            // Even muted failed; user will need to press play manually
-          });
-        });
-      }
+    if (isOpen && screen === 'intro' && showHelpVideo) {
+      video.play().catch(() => { /* they can press play on the controls */ });
     } else {
-      // Pause when leaving intro screen or closing Roadmap
       video.pause();
     }
-  }, [isOpen, screen]);
+  }, [isOpen, screen, showHelpVideo]);
 
 // ── Audio conflict: pause background music while video plays; resume after ──
 useEffect(() => {
@@ -953,7 +1017,7 @@ useEffect(() => {
     video.removeEventListener('ended', handleVideoEnd);
     video.removeEventListener('pause', handleVideoPause);
   };
-}, [firstGestureDone, musicMuted]);
+}, [firstGestureDone, musicMuted, showHelpVideo]);
 
   // ── Persistence: save progress to localStorage on each major step ──
   // (If KV is configured on the worker, /api/save-progress will also persist
@@ -1283,6 +1347,31 @@ const handleSave = useCallback(() => {
     return `${m}:${sec.toString().padStart(2, '0')}`;
   };
 
+  // Real catalog price + a booking button for one of the AI's recommended services.
+  const renderPriceAndBook = (name: string) => {
+    const svc = matchService(name);
+    if (!svc) return null;
+    return (
+      <>
+        <div className="svc-price">{svc.price}</div>
+        {svc.checkoutEnabled ? (
+          <button type="button" className="svc-book-btn"
+            onClick={() => setBookService({ id: svc.id, name: svc.name, priceNumeric: svc.priceNumeric, checkoutCategory: svc.checkoutCategory })}>
+            Book now →
+          </button>
+        ) : (
+          <button type="button" className="svc-book-btn svc-book-alt"
+            onClick={() => {
+              window.dispatchEvent(new CustomEvent('swrv:roadmap-recommendations', { detail: [svc.name] }));
+              onOpenServices?.();
+            }}>
+            See details &amp; get a quote →
+          </button>
+        )}
+      </>
+    );
+  };
+
   return (
     <div
       className="roadmap-experience"
@@ -1291,6 +1380,32 @@ const handleSave = useCallback(() => {
       aria-modal="true"
       aria-label="The Roadmap Experience"
     >
+      {gatedTenant && access !== 'ok' && (
+        <div className="rm-gate">
+          {access === 'checking' ? (
+            <p className="rm-gate-wait">Checking your booking…</p>
+          ) : (
+            <div className="rm-gate-card">
+              <p className="rm-gate-eyebrow">THE ROADMAP</p>
+              <h2>Part of your consultation</h2>
+              <p className="rm-gate-body">
+                The Roadmap unlocks the moment you book your $100 Brand Plan Consultation. Pay, pick your date, and you'll be sent straight in. The $100 pays for SWRV's time; projects are separate.
+              </p>
+              <ol className="rm-gate-steps">
+                <li><b>1</b> Book and pay $100</li>
+                <li><b>2</b> Your Roadmap unlocks right away</li>
+                <li><b>3</b> We talk and build your plan</li>
+              </ol>
+              <button type="button" className="rm-gate-btn" onClick={() => {
+                const c = SERVICES.find((x) => x.id === 'brand-consultation');
+                if (c) setBookService({ id: c.id, name: c.name, priceNumeric: c.priceNumeric, checkoutCategory: c.checkoutCategory });
+              }}>Book consultation · $100 →</button>
+              <p className="rm-gate-small">Already booked? Use the link in your confirmation email.</p>
+              <button type="button" className="rm-gate-back" onClick={onClose}>← Back to the site</button>
+            </div>
+          )}
+        </div>
+      )}
       <div id="progress-bar" style={{ width: `${progress}%` }} />
 
       {/* Resume prompt — makes good on "your progress is saved" */}
@@ -1319,8 +1434,8 @@ const handleSave = useCallback(() => {
       )}
 
       {/* First-run walkthrough + replay button */}
-      <RoadmapTour open={tourOpen && !resumeSnap} steps={TOUR_STEPS} onClose={closeTour} />
-      {screen !== 'paywall' && !tourOpen && (
+      <RoadmapTour open={tourOpen && !resumeSnap && access === 'ok'} steps={TOUR_STEPS} onClose={closeTour} />
+      {screen !== 'paywall' && !tourOpen && access === 'ok' && (
         <button
           type="button"
           className="rm-tour-help"
@@ -1467,16 +1582,23 @@ const handleSave = useCallback(() => {
           </p>
 
           {config.copy.videoUrl && (
-            <div className="video-wrap">
-              <video
-                ref={videoRef}
-                src={config.copy.videoUrl}
-                playsInline
-                controls
-                preload="metadata"
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
-            </div>
+            showHelpVideo ? (
+              <div className="video-wrap">
+                <video
+                  ref={videoRef}
+                  src={config.copy.videoUrl}
+                  playsInline
+                  controls
+                  autoPlay
+                  preload="auto"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              </div>
+            ) : (
+              <button type="button" className="video-help-btn" onClick={() => setShowHelpVideo(true)}>
+                <span aria-hidden="true">▶</span> Need help shaping your vision? Tap to watch a short word from SWRV
+              </button>
+            )
           )}
 
           <div className="name-field-wrap">
@@ -1668,10 +1790,10 @@ const handleSave = useCallback(() => {
       <section id="screen-paywall" className={`screen ${screen === 'paywall' ? 'active' : ''}`}>
         <div className="grain" />
         <div className="paywall-wrap">
-          <p className="paywall-eyebrow">FREE · ABOUT 10 MINUTES</p>
-          <h2 className="paywall-title">Before You Begin</h2>
+          <p className="paywall-eyebrow">ABOUT 10 MINUTES</p>
+          <h2 className="paywall-title">Before We Talk</h2>
           <p className="paywall-sub">
-            The Roadmap maps your vision to your path — and to the exact services that build it.<br/>
+            Answer a few questions so your consultation with SWRV starts from your vision instead of from scratch.<br/>
             Answer honestly and take your time. There are no wrong answers.
           </p>
 
@@ -2061,6 +2183,8 @@ const handleSave = useCallback(() => {
               )}
 
               {/* ── SERVICE CHAIN ── */}
+              {/* Price + booking for a recommended service, from the real catalog */}
+
               <div className="r-card">
                 <div className="r-label">Your Full Roadmap to Reality — {config.brandName} Services</div>
                 <p className="svc-chain-intro">Ordered as you would actually use them — each one builds on or enables the next.</p>
@@ -2079,7 +2203,7 @@ const handleSave = useCallback(() => {
                             <div className="svc-content">
                               <div className="svc-name">{s.name}</div>
                               <div className="svc-why">{s.why}</div>
-                              <div className="svc-price">{s.price}</div>
+                              {renderPriceAndBook(s.name)}
                             </div>
                           </div>
                         ))}
@@ -2095,6 +2219,7 @@ const handleSave = useCallback(() => {
                         <div className="svc-content">
                           <div className="svc-name">{s.name}</div>
                           <div className="svc-why">{s.why}</div>
+                          {renderPriceAndBook(s.name)}
                           {/* Component breakdown */}
                           {(s as any).components?.length > 0 && (
                             <div className="svc-components">
@@ -2272,7 +2397,7 @@ const handleSave = useCallback(() => {
                     className="btn-cta"
                     onClick={() => {
                       // Broadcast recommended services so ServicesMenu highlights them
-                      const names = (result.recommended_services || []).map(s => s.name);
+                      const names = (result.recommended_services || []).map(s => matchService(s.name)?.name || s.name);
                       window.dispatchEvent(new CustomEvent('swrv:roadmap-recommendations', { detail: names }));
                       onOpenServices();
                     }}
@@ -2292,6 +2417,15 @@ const handleSave = useCallback(() => {
           </>
         ) : null}
       </section>
+
+      {/* Rendered at the page level (not inside .roadmap-experience) so the Roadmap's
+          CSS reset doesn't strip the checkout's spacing, and above the Roadmap overlay. */}
+      {bookService && createPortal(
+        <div style={{ position: 'relative', zIndex: 10001 }}>
+          <CheckoutModal service={bookService} onClose={() => setBookService(null)} />
+        </div>,
+        document.body,
+      )}
 
       {toast && <div id="toast" className="show">{toast}</div>}
     </div>
