@@ -1575,7 +1575,8 @@ async function handleZionBooking(request, env) {
     if (!resendKey) {
       return new Response(JSON.stringify({ ok: true, emailSkipped: true }), { headers: jsonHeaders(request) });
     }
-    const subject = `💰 $100 Deposit Incoming — ${fullName}${eventDate ? ` · ${eventDate}` : ''} (${inquiryType || 'Event'})`;
+    const depositAmount = PAYMENT_CONFIG.stripe.depositAmount;
+    const subject = `💰 $${depositAmount} Deposit Incoming — ${fullName}${eventDate ? ` · ${eventDate}` : ''} (${inquiryType || 'Event'})`;
     const fromAddr = env.EMAIL_FROM || 'SWRV <hello@swrvonthego.pro>';
     const notifyTo = env.ZION_NOTIFY_EMAIL || env.NOTIFY_EMAIL || 'info@swrvonthego.pro';
 
@@ -1587,7 +1588,7 @@ async function handleZionBooking(request, env) {
           <p style="margin:6px 0 0;font-size:12px;color:#8a8070;">Zion Birdsong · Let's Create Together</p>
         </div>
         <div style="background:#1a1610;border:1px solid #c8a84b;border-radius:6px;padding:14px 16px;margin-bottom:20px;">
-          <p style="margin:0;color:#e8c96a;font-size:14px;font-weight:700;">💰 They're being shown the $100 deposit link right now.</p>
+          <p style="margin:0;color:#e8c96a;font-size:14px;font-weight:700;">💰 They're being shown the $${depositAmount} deposit button right now.</p>
           <p style="margin:4px 0 0;color:#8a8070;font-size:12px;">This confirms the inquiry was submitted — it does not confirm they've actually paid. There's no payment webhook wired up yet, so watch for the Stripe notification separately to know it landed.</p>
         </div>
         <div style="display:flex;padding:8px 0;border-bottom:1px solid #1c1810;font-size:14px;">
@@ -2205,12 +2206,19 @@ async function handleDeposit(request, env) {
     return new Response(JSON.stringify({ error: 'Checkout is not configured yet — email info@swrvonthego.pro to book directly.' }),
       { status: 503, headers: jsonHeaders(request) });
   }
+  if (request.method !== 'GET' && request.method !== 'POST') {
+    return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers: jsonHeaders(request) });
+  }
   const wantsJson = request.method === 'POST';
   let email = '';
+  let bookerName = '';
+  let eventDate = '';
   try {
     if (wantsJson) {
       const b = await request.json();
       email = typeof b.email === 'string' ? b.email.trim().slice(0, 200) : '';
+      bookerName = typeof b.name === 'string' ? b.name.trim().slice(0, 120) : '';
+      eventDate = typeof b.eventDate === 'string' ? b.eventDate.trim().slice(0, 40) : '';
     } else {
       email = new URL(request.url).searchParams.get('email')?.slice(0, 200) || '';
     }
@@ -2237,6 +2245,8 @@ async function handleDeposit(request, env) {
     metadata: { type: 'booking_deposit' },
   };
   if (email) params.customer_email = email;
+  if (bookerName) params.metadata.customer_name = bookerName;
+  if (eventDate) params.metadata.event_date = eventDate;
 
   try {
     const session = await stripeRequest(env, 'POST', 'checkout/sessions', params);

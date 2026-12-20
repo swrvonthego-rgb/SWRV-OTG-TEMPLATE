@@ -9,9 +9,13 @@ Order matters. Do P0 first. Each item: ship on a branch, test, then deploy.
 2. Test full checkout end to end with a live 100% off promo code (owner creates the
    code in Stripe live mode, single use). Confirm: promo box shows, order row appears
    in admin, signed agreement emailed, webhook marks it paid.
-3. Fix the Zion booking page: it redirects to an old fixed Stripe link. Route it
-   through `/api/checkout` or create a correct Payment Link and set
-   `PAYMENT_CONFIG.stripe.depositUrl` and `depositAmount` to match.
+3. ~~Fix the Zion booking page deposit link.~~ DONE on branch
+   `fix/zion-deposit-catalog-price` (not yet deployed). The old fixed link was
+   already replaced at `2e7e7ef`: `depositUrl` is `/api/deposit`, which mints a
+   Stripe Checkout session at `PAYMENT_CONFIG.stripe.depositAmount` ($100). The
+   branch makes the Zion page POST its booker email, name and event date to
+   `/api/deposit`, shows the amount from config everywhere, and shows a clear
+   fallback if checkout cannot open.
 4. Delete test records: the "AUDIT TEST ignore" booking and test intake email.
 5. Add uptime and failure alerts: a monitor on `/api/health`, and a daily summary of
    failed sends. Today a failure only shows up if the owner reads the alert email.

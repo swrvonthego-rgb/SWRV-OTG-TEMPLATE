@@ -28,8 +28,10 @@
   (signing and paying are the owner's actions).
 - No live Stripe promo code exists. `TEST100` (coupon SWRVTESTER, 100% off, 5 uses)
   exists in Stripe TEST mode only and cannot work on the live site.
-- Zion booking page still redirects to the old fixed Stripe link (about $50) while
-  config says the deposit is $100.
+- Zion booking page deposit: the old fixed Stripe link is gone since `2e7e7ef`
+  (`depositUrl` = `/api/deposit`, minted at `depositAmount` = $100). Branch
+  `fix/zion-deposit-catalog-price` (not deployed) passes the booker email, name
+  and event date into the checkout and removes the last hardcoded "$100" text.
 - A test booking "AUDIT TEST ignore" for Dec 21 at 1:00 PM was created in admin and
   needs deleting, plus a test intake email in info@swrvonthego.pro.
 - The "people can't sign up" reports are NOT explained yet. No source email has been
