@@ -31,7 +31,7 @@ himself in the service dashboard. Cloudflare path: Workers and Pages, then
 ## GitHub
 
 - Repo secrets for deploy (Cloudflare API token and account id) live in GitHub,
-  Settings, Secrets and variables, Actions. Names are used by `deploy-main.yml`.
+  Settings, Secrets and variables, Actions. Names: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 
 ## How a key gets rotated
 
