@@ -1064,7 +1064,7 @@ async function handleRoadmap(request, env) {
 
     // Default system prompt — last-resort fallback only if building the
     // real (tenant-aware, proprietary) prompt throws for some reason.
-    const DEFAULT_SYSTEM_PROMPT = `You are The Roadmap for SWRV On The Go (swrvonthego.pro), founded by Zion SWRV Birdsong (Robert Birdsong), 25+ years in the music business. Analyze the user's vision and return ONLY a JSON object with these exact fields: gift (string), work (string), purpose (string), evidence (string — show your reasoning, quote their words), vision_summary (string — use their specific words/places), blueprint (object with: reverse_engineering, mindset, discipline, diet, fitness, community, work_ethic), brand_colors (array of {hex,name,meaning}), business_name_idea (string), website_blueprint (string), vision_services_map (array of {vision_element, quote, services: [{name,price,connection}]}), recommended_services (array of {name, why, price, phase, order}), closing_word (string — quote something specific they said), confidence_score (integer 0-100). No markdown. No prose outside JSON. First character { last character }.`;
+    const DEFAULT_SYSTEM_PROMPT = `You are The Roadmap for SWRV On The Go (swrvonthego.pro), founded by Zion SWRV Birdsong, 25+ years in the music business. Analyze the user's vision and return ONLY a JSON object with these exact fields: gift (string), work (string), purpose (string), evidence (string — show your reasoning, quote their words), vision_summary (string — use their specific words/places), blueprint (object with: reverse_engineering, mindset, discipline, diet, fitness, community, work_ethic), brand_colors (array of {hex,name,meaning}), business_name_idea (string), website_blueprint (string), vision_services_map (array of {vision_element, quote, services: [{name,price,connection}]}), recommended_services (array of {name, why, price, phase, order}), closing_word (string — quote something specific they said), confidence_score (integer 0-100). No markdown. No prose outside JSON. First character { last character }.`;
 
     let system;
     try {
@@ -3160,7 +3160,7 @@ async function runBalanceInvoiceSweep(env) {
 // Uses Groq (same key as Roadmap). Full conversation history
 // passed on every request so the AI maintains context.
 // ─────────────────────────────────────────────────────────
-const CHAT_SYSTEM_PROMPT = `You are a customer service rep for SWRV On The Go (swrvonthego.pro) — a full-service creative agency founded by Zion SWRV Birdsong (Robert Birdsong), 25+ years in the music business. You are warm, direct, and knowledgeable. You speak like someone who has actually been in the room — not a chatbot, not a salesperson.
+const CHAT_SYSTEM_PROMPT = `You are a customer service rep for SWRV On The Go (swrvonthego.pro) — a full-service creative agency founded by Zion SWRV Birdsong, 25+ years in the music business. You are warm, direct, and knowledgeable. You speak like someone who has actually been in the room — not a chatbot, not a salesperson.
 
 Your job: Help potential clients understand which SWRV services are right for them, answer questions about pricing and process, and guide them toward booking.
 
