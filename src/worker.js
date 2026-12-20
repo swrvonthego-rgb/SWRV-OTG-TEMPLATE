@@ -757,7 +757,7 @@ export default {
             <a href="https://swrvonthego.pro">← Back to swrvonthego.pro</a>
             <a href="https://swrvonthego.pro/#contact">Booking &amp; scheduling</a>
           </div>
-          <p class="note">SWRV On The Go · © ${new Date().getFullYear()} Swerve (Robert Birdsong). All rights reserved.</p>
+          <p class="note">SWRV On The Go · © ${new Date().getFullYear()} SWRV BIRDSONG / SWRV On The Go. All rights reserved.</p>
         </div>
         </body></html>`,
         { headers: { 'Content-Type': 'text/html; charset=utf-8', ...SECURITY_HEADERS } }
@@ -2186,6 +2186,7 @@ async function handleCheckout(request, env) {
       }],
       success_url: `${safeOrigin}/booking-confirmed?session_id={CHECKOUT_SESSION_ID}${nextStep}`,
       cancel_url: `${safeOrigin}/`,
+      allow_promotion_codes: 'true',
       'invoice_creation[enabled]': 'true',
       metadata,
     });
@@ -3522,10 +3523,17 @@ function formatBasicBrief({ path, answers, name, email, phone, serviceName }) {
 async function handleIntakeSubmit(request, env) {
   if (request.method === 'OPTIONS') return new Response(null, { headers: getCorsHeaders(request) });
 
+  if (request.method !== 'POST') {
+    return new Response(JSON.stringify({ error: 'POST only' }), { status: 405, headers: jsonHeaders(request) });
+  }
+
   let body = null;
   try {
     body = await request.json();
     const { path, pathLabel, answers, name, email, phone, brief, serviceName } = body;
+    if (!String(name || '').trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim())) {
+      return new Response(JSON.stringify({ ok: false, error: 'Name and a valid email are required.' }), { status: 400, headers: jsonHeaders(request) });
+    }
     // Capture the lead's email to the mailing list (never blocks intake).
     await captureEmail(env, { email, name, source: `intake:${path || 'project'}` });
     const fromAddr = env.EMAIL_FROM || 'SWRV <hello@swrvonthego.pro>';
@@ -3558,23 +3566,22 @@ async function handleIntakeSubmit(request, env) {
         <p style="margin-top:20px;font-size:12px;color:#8a8070">Questions? <a href="mailto:info@swrvonthego.pro" style="color:#c8a84b">info@swrvonthego.pro</a></p>
       </div>`;
 
-    const resendKey = await getResendKey(env);
-    if (resendKey) {
-      await Promise.all([
-        fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ from: fromAddr, to: ownerInbox(env, notifyTo), reply_to: email,
-            subject: `📋 New Project Intake: ${pathLabel || path} — ${name}`, html: teamHtml }),
-        }),
-        fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ from: fromAddr, to: [email],
-            subject: `Your ${pathLabel || path} Brief — SWRV On The Go`, html: clientHtml }),
-        }),
-      ]);
+    // The team email is the lead. If it doesn't go out, the visitor must be
+    // told (the page then shows the email fallback) instead of a fake success.
+    const team = await resendPost(env, {
+      from: fromAddr, to: ownerInbox(env, notifyTo), reply_to: email,
+      subject: `📋 New Project Intake: ${pathLabel || path} — ${name}`, html: teamHtml,
+    });
+    if (!team.res || !team.res.ok) {
+      throw new Error(`Team email not sent (${team.res ? team.res.status : 'no email key configured'}): ${team.data && team.data.message ? team.data.message : 'unknown'}`);
     }
+    // Client copy is best effort and never blocks the lead.
+    try {
+      await resendPost(env, {
+        from: fromAddr, to: [email],
+        subject: `Your ${pathLabel || path} Brief — SWRV On The Go`, html: clientHtml,
+      });
+    } catch (e) { console.error('Intake client copy failed:', e); }
 
     return new Response(JSON.stringify({ ok: true }), { headers: jsonHeaders(request) });
   } catch (err) {
@@ -3582,7 +3589,7 @@ async function handleIntakeSubmit(request, env) {
     // The client still sees success here (see comment below), so the
     // owner alert is the ONLY way this failure surfaces to anyone.
     await notifyOwnerOfFailure(env, { source: 'Project intake submission', body, err });
-    return new Response(JSON.stringify({ ok: true }), { headers: jsonHeaders(request) }); // still succeed for client
+    return new Response(JSON.stringify({ ok: false, error: 'We could not send your brief. Please email info@swrvonthego.pro.' }), { status: 502, headers: jsonHeaders(request) });
   }
 }
 
