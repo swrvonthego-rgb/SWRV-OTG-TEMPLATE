@@ -4,19 +4,23 @@ Order matters. Do P0 first. Each item: ship on a branch, test, then deploy.
 
 ## P0 Money and trust (people are paying)
 
-1. Trace the "can't sign up" reports. Get one real email from the owner, find the
-   page, trace its `/api/*` call, reproduce, fix.
-2. Test full checkout end to end with a live 100% off promo code (owner creates the
-   code in Stripe live mode, single use). Confirm: promo box shows, order row appears
-   in admin, signed agreement emailed, webhook marks it paid.
+1. Trace the "can't sign up" reports. No customer message yet. Check Stripe
+   abandoned checkouts, Resend delivery logs and Cloudflare Worker logs, and get
+   one real email from the owner. The Dec 19, 20, 22 and 23 intake alerts were
+   empty POST bodies from our own testing and probes, not real customers.
+2. Test full checkout end to end with a live 100% off promo code. DONE on the live
+   site for Brand Plan Consultation (date, details, signature, Stripe checkout,
+   promo code, order complete, booking email). Ask the owner for the live test
+   promo code; it is not in this repo on purpose.
 3. ~~Fix the Zion booking page deposit link.~~ DONE on branch
-   `fix/zion-deposit-catalog-price` (not yet deployed). The old fixed link was
-   already replaced at `2e7e7ef`: `depositUrl` is `/api/deposit`, which mints a
-   Stripe Checkout session at `PAYMENT_CONFIG.stripe.depositAmount` ($100). The
-   branch makes the Zion page POST its booker email, name and event date to
-   `/api/deposit`, shows the amount from config everywhere, and shows a clear
-   fallback if checkout cannot open.
-4. Delete test records: the "AUDIT TEST ignore" booking and test intake email.
+   `fix/zion-deposit-catalog-price` (not yet deployed; rebased on `origin/main`).
+   The old fixed link was already replaced at `2e7e7ef`: `depositUrl` is
+   `/api/deposit`, which mints a Stripe Checkout session at
+   `PAYMENT_CONFIG.stripe.depositAmount` ($100). The branch makes the Zion page
+   POST its booker email, name and event date to `/api/deposit`, shows the amount
+   from config everywhere, and shows a clear fallback if checkout cannot open.
+4. Delete test records: the "AUDIT TEST ignore" bookings for Dec 21 and Dec 31,
+   test intake and booked emails, a $0 test order and test customer in Stripe.
 5. Add uptime and failure alerts: a monitor on `/api/health`, and a daily summary of
    failed sends. Today a failure only shows up if the owner reads the alert email.
 
@@ -34,16 +38,22 @@ Order matters. Do P0 first. Each item: ship on a branch, test, then deploy.
 
 ## P1 Cleanup and consistency
 
-10. One production branch. Today two branches deploy. Move everything to `main`,
-    retire `claude/deploy-cloudflare-pages-xirf0j`, and update the workflow trigger.
-11. Legal name leftovers: `modules/roadmap/config.ts` (`founderTitle`) and the header
-    comment in `public/robots.txt`. Replace with SWRV BIRDSONG.
+10. ~~One production branch.~~ DONE Dec 23: `main` is the only production branch
+    and live commit. `claude/deploy-cloudflare-pages-xirf0j` is set to the same
+    commit (52e60da) and must not drift. A push to either branch deploys, so base
+    all work on `origin/main` and merge `origin/main` in before any push.
+11. ~~Legal name leftovers: `modules/roadmap/config.ts` (`founderTitle`) and the
+    header comment in `public/robots.txt`.~~ DONE in 52e60da (replaced with SWRV
+    BIRDSONG).
 12. `README.md` is the AI Studio boilerplate and mentions a Gemini key. Rewrite it from
-    these handoff files.
+    these handoff files. Add smoke tests in CI for `/api/intake-submit` and
+    `/api/checkout`.
 13. Replace Supabase in `portal/` with Cloudflare (D1 plus Worker auth). Remove the
     hardcoded URL and key fallback.
 14. Merge `site.config.ts` duplicate pricing text and the `docs/` price menu so there is
     one source of truth.
+14a. `/api/booked-dates` only blocks event orders by design. Add consultations only
+    if the owner wants that.
 
 ## P2 Premium, top 1% website
 
