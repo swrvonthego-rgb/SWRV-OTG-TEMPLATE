@@ -23,8 +23,10 @@ export function Zion({ isOpen, onClose }: ZionProps) {
   const [location, setLocation] = useState('');
   const [message, setMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
-  // After a booking inquiry is sent, reveal the $100 deposit step
+  // After a booking inquiry is sent, reveal the deposit step
   const [depositReady, setDepositReady] = useState(false);
+  const [isDepositOpening, setIsDepositOpening] = useState(false);
+  const [depositError, setDepositError] = useState('');
 
   // Today (YYYY-MM-DD) so the date picker can't select past dates
   const todayStr = new Date().toISOString().split('T')[0];
@@ -138,12 +140,42 @@ export function Zion({ isOpen, onClose }: ZionProps) {
       }
       setIsSending(false);
       setDepositReady(true);
-      showToast('Request received! Secure your date with the $100 deposit below.');
+      setDepositError('');
+      showToast(`Request received! Secure your date with the $${Z.booking.depositAmount} deposit below.`);
     } catch (err) {
       setIsSending(false);
       const msg = err instanceof Error ? err.message : String(err);
       console.error('Booking submit failed:', msg);
       showToast('Something went wrong. Try again or email info@swrvonthego.pro directly.');
+    }
+  };
+
+  // The deposit is minted server-side at Z.booking.depositAmount (site.config.ts),
+  // in the same Stripe account as every other order. Sending the booker's email
+  // pre-fills it on the Stripe page so the payment is easy to match to the request.
+  const startDeposit = async () => {
+    setIsDepositOpening(true);
+    setDepositError('');
+    try {
+      const res = await fetch('/api/deposit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          name: [firstName, lastName].filter(Boolean).join(' ').trim(),
+          eventDate: eventDate || '',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || `Server error: ${res.status}`);
+      }
+      window.location.href = data.url;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error('Deposit checkout failed:', msg);
+      setIsDepositOpening(false);
+      setDepositError(`Could not open the secure checkout. Email info@swrvonthego.pro and I'll send you a payment link for the $${Z.booking.depositAmount} deposit.`);
     }
   };
 
@@ -607,15 +639,20 @@ export function Zion({ isOpen, onClose }: ZionProps) {
                       : `I'll email you a secure Stripe link for the $${Z.booking.depositAmount} deposit and follow up to finalize everything.`}
                   </div>
                   {Z.booking.depositUrl && (
-                    <a
-                      href={Z.booking.depositUrl}
-                      target="_blank"
-                      rel="noreferrer"
+                    <button
+                      type="button"
+                      onClick={startDeposit}
+                      disabled={isDepositOpening}
                       className="btn btn-primary"
-                      style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+                      style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: '0.5rem', opacity: isDepositOpening ? 0.6 : 1, cursor: isDepositOpening ? 'not-allowed' : 'pointer' }}
                     >
-                      💳 Pay ${Z.booking.depositAmount} Deposit &amp; Secure Date →
-                    </a>
+                      {isDepositOpening ? 'Opening secure checkout…' : `💳 Pay $${Z.booking.depositAmount} Deposit & Secure Date →`}
+                    </button>
+                  )}
+                  {depositError && (
+                    <p role="alert" style={{ fontSize: '0.8rem', lineHeight: 1.55, color: 'var(--color-gold)', margin: 0 }}>
+                      {depositError}
+                    </p>
                   )}
                   <button
                     onClick={() => { setDepositReady(false); setFirstName(''); setLastName(''); setEmail(''); setInquiryType(''); setEventDate(''); setLocation(''); setMessage(''); }}
