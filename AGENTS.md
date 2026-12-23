@@ -90,3 +90,21 @@ quote"), he means this quote system — not a new project, not a new repo.
 This template prices **music recording** (songs, bundle ladder, per-song). A
 speaking engagement, workshop, consulting or design project does not fit it and
 needs its own variant — do not force those into a song count.
+
+---
+
+## Work notes
+
+Saved from Swerve's notes. Keep these with every change.
+
+- Owner: Swerve, SWRV On The Go LLC.
+- Site: always `www.swrvonthego.pro`.
+- Public assets use the brand name **SWRV BIRDSONG**.
+- Stack: GitHub plus Cloudflare Pages, Workers, D1, KV, R2, Better Auth, and the
+  Workers AI free tier.
+- No Supabase. Free tiers only. Nothing paid.
+- Builds are modular.
+- Style: Apple style. SF Pro, soft shadows, glass blur, rounded corners.
+- Five themes: Cyberpunk, Earth, Street, Luxe, Sonic.
+- Every site has built-in page translation.
+- Never type passwords or keys.
