@@ -2375,8 +2375,8 @@ async function handleCheckout(request, env) {
           currency: 'usd',
           unit_amount: depositCents,
           product_data: {
-            name: `${serviceName}${priced.lines.length ? ' + ' + priced.lines.map((l) => l.label).join(' + ') : ''} — 50% deposit`,
-            description: `${musicOrder && musicOrder.discount ? `List $${musicOrder.base.toFixed(2)} · bundle discount ${musicOrder.discountPct}% (−$${musicOrder.discount.toFixed(2)}) · ` : ''}Total: $${(priceCents / 100).toFixed(2)} · Deposit due now: $${(depositCents / 100).toFixed(2)} · Balance invoiced ${isBalanceOnDelivery(serviceId) ? 'after the shoot' : category === 'event' ? 'before your event' : 'on delivery'}: $${(balanceCents / 100).toFixed(2)}`,
+            name: `${serviceName}${priced.lines.length ? ' + ' + priced.lines.map((l) => l.label).join(' + ') : ''}${balanceCents > 0 ? ' — 50% deposit' : ' — paid in full'}`,
+            description: `${musicOrder && musicOrder.discount ? `List $${musicOrder.base.toFixed(2)} · bundle discount ${musicOrder.discountPct}% (−$${musicOrder.discount.toFixed(2)}) · ` : ''}${balanceCents > 0 ? `Total: $${(priceCents / 100).toFixed(2)} · Deposit due now: $${(depositCents / 100).toFixed(2)} · Balance invoiced ${isBalanceOnDelivery(serviceId) ? 'after the shoot' : category === 'event' ? 'before your event' : 'on delivery'}: $${(balanceCents / 100).toFixed(2)}` : `Total: $${(priceCents / 100).toFixed(2)} · Paid in full today, no balance`}`,
           },
         },
       }],

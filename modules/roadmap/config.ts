@@ -101,7 +101,7 @@ export const SWRV_ROADMAP_CONFIG: RoadmapConfig = {
   brandName: BRAND.name,
   brandUrl: BRAND.url.replace('https://', ''),
   founderName: 'SWRV',
-  founderTitle: 'Robert Birdsong',
+  founderTitle: 'SWRV BIRDSONG',
   ctaUrl: BRAND.ctaUrl,
 
   copy: {

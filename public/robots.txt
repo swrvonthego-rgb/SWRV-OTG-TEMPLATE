@@ -1,5 +1,5 @@
 # SWRV On The Go — swrvonthego.pro
-# Copyright 2025 Swerve (Robert Birdsong). All rights reserved.
+# Copyright 2025 SWRV BIRDSONG. All rights reserved.
 
 User-agent: *
 Allow: /
