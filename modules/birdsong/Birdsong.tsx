@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Wind, Music, Mic, ArrowUpRight, X, Sparkles } from 'lucide-react';
 import './birdsong.css';
+import { Phonation } from './phonation/Phonation';
 import { BIRDSONG_CONFIG as B } from './config';
 
 interface BirdsongProps {
@@ -234,6 +235,9 @@ export function Birdsong({ isOpen, onClose }: BirdsongProps) {
           </div>
         </div>
       </section>
+
+      {/* STRAW PHONATION & FALSETTO (own module: ./phonation) */}
+      <Phonation />
 
       {/* PROGRAMS */}
       <section className="birdsong-section birdsong-programs">
