@@ -26,6 +26,7 @@ const ALLOWED_ORIGINS = new Set([
   'https://www.swrvonthego.pro',
   'https://swrv-otg-template.swrvonthego.workers.dev',
   'https://app.swrvonthego.pro',
+  'https://byob.swrvonthego.pro',
   'https://swrv-portal.pages.dev',
 ]);
 
@@ -63,7 +64,7 @@ const SECURITY_HEADERS = {
   'X-Content-Type-Options':  'nosniff',
   'X-Frame-Options':         'SAMEORIGIN',
   'Referrer-Policy':         'strict-origin-when-cross-origin',
-  'Permissions-Policy':      'camera=(), microphone=(self), geolocation=(), payment=(self)',
+  'Permissions-Policy':      'camera=(self), microphone=(self), geolocation=(), payment=(self)',
   'X-XSS-Protection':        '1; mode=block',
 };
 
@@ -746,6 +747,20 @@ export default {
     env = await withStoredConfig(env);
     const url = new URL(request.url);
 
+    // ── BYOB TIMER SUBDOMAIN ────────────────────────────────────
+    // byob.swrvonthego.pro serves the BYOB Timer app at its root. Static files
+    // come from /apps/byob-timer/ (so _headers cache rules still apply); /api/*
+    // falls through to the normal handlers below.
+    if (url.hostname === 'byob.swrvonthego.pro' && !url.pathname.startsWith('/api/')) {
+      const target = new URL(request.url);
+      if (target.pathname.startsWith('/apps/byob-timer/')) {
+        target.pathname = target.pathname.slice('/apps/byob-timer'.length) || '/';
+        return Response.redirect(target.toString(), 301);
+      }
+      target.pathname = '/apps/byob-timer' + target.pathname;
+      return env.ASSETS.fetch(new Request(target, request));
+    }
+
     // ── SUPPORT PAGE ────────────────────────────────────────────
     // Dedicated, publicly available support URL (App Store requirement:
     // must be a real 200 page, not a redirect).
@@ -776,7 +791,7 @@ export default {
             <a href="https://swrvonthego.pro">← Back to swrvonthego.pro</a>
             <a href="https://swrvonthego.pro/#contact">Booking &amp; scheduling</a>
           </div>
-          <p class="note">SWRV On The Go · © ${new Date().getFullYear()} Swerve (Robert Birdsong). All rights reserved.</p>
+          <p class="note">SWRV On The Go · © ${new Date().getFullYear()} SWRV BIRDSONG / SWRV On The Go. All rights reserved.</p>
         </div>
         </body></html>`,
         { headers: { 'Content-Type': 'text/html; charset=utf-8', ...SECURITY_HEADERS } }
@@ -820,7 +835,7 @@ export default {
       '/test':        'https://swrvonthego.pro/?roadmap=start',
       '/roadmap-test':'https://swrvonthego.pro/?roadmap=start',
       // External products
-      '/bible':       'https://swrv-on-bs-bible.swrvonthego.workers.dev/',
+      '/bible':       'https://bible.swrvonthego.pro/',
       '/patrol':      'https://spa-patrol.swrvonthego.workers.dev/',
       '/patrol-app':  'https://spa-patrol.swrvonthego.workers.dev/app',
     };
@@ -846,6 +861,8 @@ export default {
     if (url.pathname === '/api/roadmap')        return handleRoadmap(request, env);
     if (url.pathname === '/api/roadmap-access') return handleRoadmapAccess(request, env);
     if (url.pathname === '/api/chat')           return handleChat(request, env);
+    if (url.pathname === '/api/meal-scan')      return handleMealScan(request, env);
+    if (url.pathname === '/api/nutrition-coach') return handleNutritionCoach(request, env);
     if (url.pathname === '/api/booking')        return handleBooking(request, env);
     if (url.pathname === '/api/intake-ai')      return handleIntakeAI(request, env);
     if (url.pathname === '/api/intake-submit')  return handleIntakeSubmit(request, env);
@@ -1047,7 +1064,7 @@ async function handleRoadmap(request, env) {
 
     // Default system prompt — last-resort fallback only if building the
     // real (tenant-aware, proprietary) prompt throws for some reason.
-    const DEFAULT_SYSTEM_PROMPT = `You are The Roadmap for SWRV On The Go (swrvonthego.pro), founded by Zion SWRV Birdsong (Robert Birdsong), 25+ years in the music business. Analyze the user's vision and return ONLY a JSON object with these exact fields: gift (string), work (string), purpose (string), evidence (string — show your reasoning, quote their words), vision_summary (string — use their specific words/places), blueprint (object with: reverse_engineering, mindset, discipline, diet, fitness, community, work_ethic), brand_colors (array of {hex,name,meaning}), business_name_idea (string), website_blueprint (string), vision_services_map (array of {vision_element, quote, services: [{name,price,connection}]}), recommended_services (array of {name, why, price, phase, order}), closing_word (string — quote something specific they said), confidence_score (integer 0-100). No markdown. No prose outside JSON. First character { last character }.`;
+    const DEFAULT_SYSTEM_PROMPT = `You are The Roadmap for SWRV On The Go (swrvonthego.pro), founded by Zion SWRV Birdsong, 25+ years in the music business. Analyze the user's vision and return ONLY a JSON object with these exact fields: gift (string), work (string), purpose (string), evidence (string — show your reasoning, quote their words), vision_summary (string — use their specific words/places), blueprint (object with: reverse_engineering, mindset, discipline, diet, fitness, community, work_ethic), brand_colors (array of {hex,name,meaning}), business_name_idea (string), website_blueprint (string), vision_services_map (array of {vision_element, quote, services: [{name,price,connection}]}), recommended_services (array of {name, why, price, phase, order}), closing_word (string — quote something specific they said), confidence_score (integer 0-100). No markdown. No prose outside JSON. First character { last character }.`;
 
     let system;
     try {
@@ -2366,6 +2383,7 @@ async function handleCheckout(request, env) {
       allow_promotion_codes: 'true',
       success_url: `${safeOrigin}/booking-confirmed?session_id={CHECKOUT_SESSION_ID}${nextStep}`,
       cancel_url: `${safeOrigin}/`,
+      allow_promotion_codes: 'true',
       'invoice_creation[enabled]': 'true',
       metadata,
     });
@@ -3142,7 +3160,7 @@ async function runBalanceInvoiceSweep(env) {
 // Uses Groq (same key as Roadmap). Full conversation history
 // passed on every request so the AI maintains context.
 // ─────────────────────────────────────────────────────────
-const CHAT_SYSTEM_PROMPT = `You are a customer service rep for SWRV On The Go (swrvonthego.pro) — a full-service creative agency founded by Zion SWRV Birdsong (Robert Birdsong), 25+ years in the music business. You are warm, direct, and knowledgeable. You speak like someone who has actually been in the room — not a chatbot, not a salesperson.
+const CHAT_SYSTEM_PROMPT = `You are a customer service rep for SWRV On The Go (swrvonthego.pro) — a full-service creative agency founded by Zion SWRV Birdsong, 25+ years in the music business. You are warm, direct, and knowledgeable. You speak like someone who has actually been in the room — not a chatbot, not a salesperson.
 
 Your job: Help potential clients understand which SWRV services are right for them, answer questions about pricing and process, and guide them toward booking.
 
@@ -3241,6 +3259,253 @@ async function handleChat(request, env) {
     return new Response(JSON.stringify({
       reply: "Something went off on my end. Email info@swrvonthego.pro and we'll sort you out."
     }), { status: 500, headers: jsonHeaders(request) });
+  }
+}
+
+// ───────────────────────────────────────────────────────
+// NUTRITION — meal photo scan + daily coach (BYOB Timer app)
+// Uses Groq (same key as Roadmap). A vision model reads the photo;
+// totals are recomputed server-side so the numbers always add up.
+// ───────────────────────────────────────────────────────
+// Groq retires and gates models over time. Try the preferred models in order, then
+// ask Groq which models this key can use, and remember whichever one works.
+const GROQ_MODEL_CACHE = {};
+const GROQ_VISION_MODELS = ['meta-llama/llama-4-scout-17b-16e-instruct', 'meta-llama/llama-4-maverick-17b-128e-instruct'];
+const GROQ_TEXT_MODELS = ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.1-8b-instant', 'qwen/qwen3-32b'];
+const GROQ_MODEL_GONE = /does not exist|do not have access|decommission|not found|model_not_found|no longer supported|terms/i;
+
+let __groqAllIds = [];
+async function groqDiscoverModels(env, kind) {
+  try {
+    const base = (env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/$/, '');
+    const res = await fetch(base + '/models', { headers: { Authorization: `Bearer ${env.GROQ_API_KEY}` } });
+    if (!res.ok) return [];
+    const j = await res.json();
+    const ids = (j.data || []).map((m) => m.id).filter((id) => typeof id === 'string' && !/whisper|tts|guard|embed|orpheus|playai|safeguard/i.test(id));
+    __groqAllIds = ids;
+    if (kind === 'vision') return ids.filter((id) => /llama-4|vision|scout|maverick|-vl|gemma-3|pixtral/i.test(id));
+    const txt = ids.filter((id) => /llama|gpt-oss|qwen|kimi|gemma|deepseek/i.test(id));
+    return txt.length ? txt : ids;
+  } catch (_) { return []; }
+}
+
+function groqFailure(out, what) {
+  if (out.noModel && out.last && out.last.status === 200) return { error: `Could not read the ${what} reply. Try again.`, code: 'unparseable' };
+  if (out.noModel) return { error: `${what === 'analysis' ? 'Meal scanning is unavailable: this AI account has no vision model enabled.' : 'The coach is unavailable: this AI account has no text model enabled.'}`, code: 'no_model' };
+  return { error: what === 'analysis' ? 'The meal analyzer is busy. Try again in a moment.' : 'The coach is busy. Try again shortly.', code: 'upstream' };
+}
+
+// Reasoning models (gpt-oss) spend tokens "thinking" before answering; keep that short so the JSON fits.
+function groqExtras(model) { return /gpt-oss/i.test(model) ? { reasoning_effort: 'low' } : {}; }
+
+async function groqChat(env, kind, preferred, payload, accept) {
+  const base = (env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/$/, '');
+  const tried = new Set();
+  let last = null;
+  const attempt = async (model) => {
+    if (!model || tried.has(model)) return 'skip';
+    tried.add(model);
+    const res = await fetch(base + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.GROQ_API_KEY}` },
+      body: JSON.stringify({ ...payload, ...groqExtras(model), model }),
+    });
+    if (res.ok) {
+      let data = null;
+      try { data = await res.json(); } catch (_) {}
+      const parsed = data ? accept(data) : null;
+      if (parsed) { GROQ_MODEL_CACHE[kind] = model; return { data, parsed, model }; }
+      last = { status: 200, text: 'unusable reply from ' + model + ': ' + JSON.stringify(data || {}).slice(0, 300) };
+      if (GROQ_MODEL_CACHE[kind] === model) delete GROQ_MODEL_CACHE[kind];
+      return 'next';
+    }
+    const text = await res.text();
+    last = { status: res.status, text };
+    if (res.status === 404 || GROQ_MODEL_GONE.test(text)) { if (GROQ_MODEL_CACHE[kind] === model) delete GROQ_MODEL_CACHE[kind]; return 'next'; }
+    if (res.status === 400 && /image|vision|multimodal|modalit|content/i.test(text)) return 'next';
+    return 'stop';
+  };
+  const run = async (list) => {
+    for (const m of list) {
+      const r = await attempt(m);
+      if (r === 'skip' || r === 'next') continue;
+      if (r === 'stop') return { stop: true };
+      return r;
+    }
+    return null;
+  };
+  let r = await run([GROQ_MODEL_CACHE[kind], ...preferred]);
+  if (r && r.stop) return { data: null, last, tried: [...tried] };
+  if (r) return r;
+  const found = (await groqDiscoverModels(env, kind)).filter((m) => !tried.has(m)).slice(0, 4);
+  r = await run(found);
+  if (r && r.stop) return { data: null, last, tried: [...tried] };
+  if (r) return r;
+  // Vision: the heuristic may not recognise a newer multimodal model, so try the rest of what the key has.
+  if (kind === 'vision') {
+    const rest = __groqAllIds.filter((m) => !tried.has(m)).slice(0, 4);
+    r = await run(rest);
+    if (r && r.stop) return { data: null, last, tried: [...tried] };
+    if (r) return r;
+  }
+  return { data: null, last, noModel: true, tried: [...tried] };
+}
+
+const NUTRITION_RATE = new Map(); // ip -> recent request timestamps (per isolate)
+function nutritionRateLimited(request) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'anon';
+  const now = Date.now();
+  const recent = (NUTRITION_RATE.get(ip) || []).filter((t) => now - t < 60000);
+  if (recent.length >= 12) { NUTRITION_RATE.set(ip, recent); return true; }
+  recent.push(now);
+  NUTRITION_RATE.set(ip, recent);
+  if (NUTRITION_RATE.size > 5000) NUTRITION_RATE.clear();
+  return false;
+}
+
+function nNum(v, max) {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.round(Math.min(n, max || 10000) * 10) / 10;
+}
+function nStr(v, len) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, len || 200); }
+function nList(v, n, len) { return (Array.isArray(v) ? v : []).slice(0, n).map((x) => nStr(x, len || 140)).filter(Boolean); }
+
+function parseJsonLoose(text) {
+  if (!text) return null;
+  try { return JSON.parse(text); } catch (_) {}
+  const a = text.indexOf('{'), b = text.lastIndexOf('}');
+  if (a >= 0 && b > a) { try { return JSON.parse(text.slice(a, b + 1)); } catch (_) {} }
+  return null;
+}
+
+function normalizeMeal(raw) {
+  const items = (Array.isArray(raw && raw.items) ? raw.items : []).slice(0, 14).filter((it) => it && typeof it === 'object').map((it) => {
+    const protein = nNum(it.protein_g, 400), carbs = nNum(it.carbs_g, 800), fat = nNum(it.fat_g, 400);
+    let cal = nNum(it.calories, 4000);
+    const derived = protein * 4 + carbs * 4 + fat * 9;
+    if (derived > 0 && (cal === 0 || Math.abs(cal - derived) / derived > 0.3)) cal = Math.round(derived);
+    return {
+      name: nStr(it.name, 60) || 'Food item',
+      portion: nStr(it.portion, 60),
+      calories: Math.round(cal), protein_g: protein, carbs_g: carbs, fat_g: fat,
+      fiber_g: nNum(it.fiber_g, 200), sugar_g: nNum(it.sugar_g, 400),
+    };
+  });
+  const sum = (k) => Math.round(items.reduce((t, i) => t + i[k], 0) * 10) / 10;
+  const confRaw = String((raw && raw.confidence) || '').toLowerCase().trim();
+  const conf = ['low', 'medium', 'high'].includes(confRaw) ? confRaw : 'medium';
+  const scoreNum = parseFloat(String((raw && raw.score) == null ? '' : raw.score));
+  return {
+    is_food: raw && raw.is_food !== false && items.length > 0,
+    meal_name: nStr(raw && raw.meal_name, 60) || 'Meal',
+    items,
+    totals: {
+      calories: Math.round(sum('calories')), protein_g: sum('protein_g'), carbs_g: sum('carbs_g'),
+      fat_g: sum('fat_g'), fiber_g: sum('fiber_g'), sugar_g: sum('sugar_g'),
+    },
+    confidence: conf,
+    score: Math.max(0, Math.min(10, Math.round(Number.isFinite(scoreNum) ? scoreNum : 0))),
+    assessment: nStr(raw && raw.assessment, 400),
+    pros: nList(raw && raw.pros, 4), cons: nList(raw && raw.cons, 4), swap_tips: nList(raw && raw.swap_tips, 3),
+    fits_goal: nStr(raw && raw.fits_goal, 240),
+  };
+}
+
+const MEAL_SCAN_PROMPT = `You are a sports-nutrition assistant inside a combat-fitness app. The user sends a photo of a meal.
+Identify every distinct food and drink you can see, estimate each portion (grams, cups, pieces) from visual cues such as plate size, utensils and packaging, then estimate calories, protein, carbs, fat, fiber and sugar for each item. Be realistic rather than optimistic: include cooking oils, sauces and dressings you can reasonably infer. These are estimates, so set "confidence" honestly (low when the portion or ingredients are hard to see).
+If the photo does not contain food or drink, return {"is_food": false, "items": []}.
+Respond with ONLY one JSON object, no markdown, in exactly this shape:
+{"is_food":true,"meal_name":"short name","items":[{"name":"","portion":"","calories":0,"protein_g":0,"carbs_g":0,"fat_g":0,"fiber_g":0,"sugar_g":0}],"confidence":"low|medium|high","score":0,"assessment":"max 45 words: an honest read of this meal for someone training hard","pros":["max 3"],"cons":["max 3"],"swap_tips":["max 3 practical swaps or additions"],"fits_goal":"one sentence on how it fits the user's day"}
+"score" is 0-10 for how well the meal supports performance and recovery.`;
+
+async function handleMealScan(request, env) {
+  if (request.method === 'OPTIONS') return new Response(null, { headers: getCorsHeaders(request) });
+  if (request.method !== 'POST') return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers: jsonHeaders(request) });
+  if (!env.GROQ_API_KEY) return new Response(JSON.stringify({ error: 'Meal scanning is not configured yet.', code: 'not_configured' }), { status: 503, headers: jsonHeaders(request) });
+  if (nutritionRateLimited(request)) return new Response(JSON.stringify({ error: 'Too many scans. Wait a minute and try again.', code: 'rate_limited' }), { status: 429, headers: jsonHeaders(request) });
+  try {
+    const raw = await request.text();
+    if (raw.length > 4_000_000) return new Response(JSON.stringify({ error: 'Photo is too large.', code: 'too_large' }), { status: 413, headers: jsonHeaders(request) });
+    const body = JSON.parse(raw);
+    const image = typeof body.image === 'string' ? body.image : '';
+    if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)) {
+      return new Response(JSON.stringify({ error: 'Send the meal photo as a JPEG, PNG or WebP.', code: 'bad_image' }), { status: 400, headers: jsonHeaders(request) });
+    }
+    const note = nStr(body.note, 200);
+    const t = body.targets || {}, e = body.eaten || {};
+    const ctx = [];
+    if (nStr(body.goal, 60)) ctx.push('Goal: ' + nStr(body.goal, 60));
+    if (t.kcal) ctx.push(`Daily targets: ${nNum(t.kcal)} kcal, ${nNum(t.protein)}g protein, ${nNum(t.carbs)}g carbs, ${nNum(t.fat)}g fat.`);
+    if (e.kcal != null) ctx.push(`Already eaten today: ${nNum(e.kcal)} kcal, ${nNum(e.protein)}g protein, ${nNum(e.carbs)}g carbs, ${nNum(e.fat)}g fat.`);
+    if (note) ctx.push('User note about the meal: ' + note);
+    const out = await groqChat(env, 'vision', [env.MEAL_VISION_MODEL, ...GROQ_VISION_MODELS], {
+      max_tokens: 2500,
+      temperature: 0.2,
+      messages: [
+        { role: 'system', content: MEAL_SCAN_PROMPT },
+        { role: 'user', content: [
+          { type: 'text', text: ctx.length ? ctx.join('\n') : 'Analyze this meal.' },
+          { type: 'image_url', image_url: { url: image } },
+        ] },
+      ],
+    }, (d) => { const m = parseJsonLoose(d.choices?.[0]?.message?.content || ''); return m && typeof m === 'object' ? m : null; });
+    if (!out.data) {
+      console.error('Meal scan Groq error:', out.last && out.last.status, out.last && out.last.text);
+      const f = groqFailure(out, 'analysis');
+      return new Response(JSON.stringify({ error: f.error, code: f.code }), { status: 502, headers: jsonHeaders(request) });
+    }
+    const parsed = out.parsed;
+    const meal = normalizeMeal(parsed);
+    if (!meal.is_food) return new Response(JSON.stringify({ error: 'No food found in that photo. Try again with the meal in frame.', code: 'no_food' }), { status: 422, headers: jsonHeaders(request) });
+    return new Response(JSON.stringify({ ok: true, meal, model: out.model }), { headers: jsonHeaders(request) });
+  } catch (err) {
+    console.error('Meal scan error:', err);
+    return new Response(JSON.stringify({ error: 'Something went wrong analyzing that photo.', code: 'server' }), { status: 500, headers: jsonHeaders(request) });
+  }
+}
+
+const NUTRITION_COACH_PROMPT = `You are a direct, encouraging sports-nutrition coach for a combat-fitness app (BYOB, Be Your Own Bodyguard). You get the user's goal, daily targets, what they have logged today, and their weight trend. Give a short, specific, honest assessment. Never diagnose, never prescribe extreme restriction, and never suggest going below 1,200 kcal/day. Remind them estimates are approximate only if it matters.
+Respond with ONLY one JSON object:
+{"summary":"max 50 words","wins":["max 3"],"fixes":["max 3 specific adjustments"],"next_meal":"one concrete suggestion for the next meal that closes the remaining macro gap","weight_note":"one sentence on the weight trend, or empty if no weight data"}`;
+
+async function handleNutritionCoach(request, env) {
+  if (request.method === 'OPTIONS') return new Response(null, { headers: getCorsHeaders(request) });
+  if (request.method !== 'POST') return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers: jsonHeaders(request) });
+  if (!env.GROQ_API_KEY) return new Response(JSON.stringify({ error: 'Coach is not configured yet.', code: 'not_configured' }), { status: 503, headers: jsonHeaders(request) });
+  if (nutritionRateLimited(request)) return new Response(JSON.stringify({ error: 'Too many requests. Wait a minute.', code: 'rate_limited' }), { status: 429, headers: jsonHeaders(request) });
+  try {
+    const raw = await request.text();
+    if (raw.length > 60_000) return new Response(JSON.stringify({ error: 'Request too large.' }), { status: 413, headers: jsonHeaders(request) });
+    const b = JSON.parse(raw);
+    const t = b.targets || {}, tot = b.totals || {}, w = b.weight || {};
+    const meals = (Array.isArray(b.meals) ? b.meals : []).slice(0, 12).map((m) =>
+      `- ${nStr(m.name, 50)}: ${nNum(m.calories)} kcal, P${nNum(m.protein_g)} C${nNum(m.carbs_g)} F${nNum(m.fat_g)}`);
+    const facts = [
+      `Goal: ${nStr(b.goal, 60) || 'general fitness'}`,
+      `Targets: ${nNum(t.kcal)} kcal, ${nNum(t.protein)}g protein, ${nNum(t.carbs)}g carbs, ${nNum(t.fat)}g fat`,
+      `Eaten so far: ${nNum(tot.calories)} kcal, ${nNum(tot.protein_g)}g protein, ${nNum(tot.carbs_g)}g carbs, ${nNum(tot.fat_g)}g fat`,
+      meals.length ? 'Meals logged:\n' + meals.join('\n') : 'No meals logged yet today.',
+      w.current ? `Weight: now ${nNum(w.current)} ${nStr(w.unit, 3) || 'kg'}, start ${nNum(w.start)}, goal ${nNum(w.goal)}, trend ${Number(w.weekly_change) || 0} per week` : 'No weight data.',
+      Number.isFinite(Number(b.workouts_week)) ? `Workouts this week: ${nNum(b.workouts_week, 30)}` : '',
+    ].filter(Boolean).join('\n');
+    const out = await groqChat(env, 'text', [env.NUTRITION_TEXT_MODEL, ...GROQ_TEXT_MODELS], {
+      max_tokens: 2500, temperature: 0.4,
+      messages: [{ role: 'system', content: NUTRITION_COACH_PROMPT }, { role: 'user', content: facts }],
+    }, (d) => { const m = parseJsonLoose(d.choices?.[0]?.message?.content || ''); return m && typeof m === 'object' ? m : null; });
+    if (!out.data) {
+      console.error('Nutrition coach Groq error:', out.last && out.last.status, out.last && out.last.text);
+      const f = groqFailure(out, 'coach');
+      return new Response(JSON.stringify({ error: f.error, code: f.code }), { status: 502, headers: jsonHeaders(request) });
+    }
+    const p = out.parsed;
+    return new Response(JSON.stringify({ ok: true, coach: {
+      summary: nStr(p.summary, 400), wins: nList(p.wins, 3), fixes: nList(p.fixes, 3),
+      next_meal: nStr(p.next_meal, 300), weight_note: nStr(p.weight_note, 240),
+    }, model: out.model }), { headers: jsonHeaders(request) });
+  } catch (err) {
+    console.error('Nutrition coach error:', err);
+    return new Response(JSON.stringify({ error: 'Something went wrong.', code: 'server' }), { status: 500, headers: jsonHeaders(request) });
   }
 }
 
@@ -3502,10 +3767,21 @@ function formatBasicBrief({ path, answers, name, email, phone, serviceName }) {
 async function handleIntakeSubmit(request, env) {
   if (request.method === 'OPTIONS') return new Response(null, { headers: getCorsHeaders(request) });
 
+  if (request.method !== 'POST') {
+    return new Response(JSON.stringify({ error: 'POST only' }), { status: 405, headers: jsonHeaders(request) });
+  }
+
   let body = null;
   try {
-    body = await request.json();
+    // An empty or non-JSON body is junk traffic, not a lead: answer 400 quietly (no owner alert).
+    body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return new Response(JSON.stringify({ ok: false, error: 'Empty request.' }), { status: 400, headers: jsonHeaders(request) });
+    }
     const { path, pathLabel, answers, name, email, phone, brief, serviceName } = body;
+    if (!String(name || '').trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim())) {
+      return new Response(JSON.stringify({ ok: false, error: 'Name and a valid email are required.' }), { status: 400, headers: jsonHeaders(request) });
+    }
     // Capture the lead's email to the mailing list (never blocks intake).
     await captureEmail(env, { email, name, source: `intake:${path || 'project'}` });
     const fromAddr = env.EMAIL_FROM || 'SWRV <hello@swrvonthego.pro>';
@@ -3538,23 +3814,22 @@ async function handleIntakeSubmit(request, env) {
         <p style="margin-top:20px;font-size:12px;color:#8a8070">Questions? <a href="mailto:info@swrvonthego.pro" style="color:#c8a84b">info@swrvonthego.pro</a></p>
       </div>`;
 
-    const resendKey = await getResendKey(env);
-    if (resendKey) {
-      await Promise.all([
-        fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ from: fromAddr, to: ownerInbox(env, notifyTo), reply_to: email,
-            subject: `📋 New Project Intake: ${pathLabel || path} — ${name}`, html: teamHtml }),
-        }),
-        fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ from: fromAddr, to: [email],
-            subject: `Your ${pathLabel || path} Brief — SWRV On The Go`, html: clientHtml }),
-        }),
-      ]);
+    // The team email is the lead. If it doesn't go out, the visitor must be
+    // told (the page then shows the email fallback) instead of a fake success.
+    const team = await resendPost(env, {
+      from: fromAddr, to: ownerInbox(env, notifyTo), reply_to: email,
+      subject: `📋 New Project Intake: ${pathLabel || path} — ${name}`, html: teamHtml,
+    });
+    if (!team.res || !team.res.ok) {
+      throw new Error(`Team email not sent (${team.res ? team.res.status : 'no email key configured'}): ${team.data && team.data.message ? team.data.message : 'unknown'}`);
     }
+    // Client copy is best effort and never blocks the lead.
+    try {
+      await resendPost(env, {
+        from: fromAddr, to: [email],
+        subject: `Your ${pathLabel || path} Brief — SWRV On The Go`, html: clientHtml,
+      });
+    } catch (e) { console.error('Intake client copy failed:', e); }
 
     return new Response(JSON.stringify({ ok: true }), { headers: jsonHeaders(request) });
   } catch (err) {
@@ -3562,7 +3837,7 @@ async function handleIntakeSubmit(request, env) {
     // The client still sees success here (see comment below), so the
     // owner alert is the ONLY way this failure surfaces to anyone.
     await notifyOwnerOfFailure(env, { source: 'Project intake submission', body, err });
-    return new Response(JSON.stringify({ ok: true }), { headers: jsonHeaders(request) }); // still succeed for client
+    return new Response(JSON.stringify({ ok: false, error: 'We could not send your brief. Please email info@swrvonthego.pro.' }), { status: 502, headers: jsonHeaders(request) });
   }
 }
 

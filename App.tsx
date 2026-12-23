@@ -41,7 +41,7 @@ if (typeof window !== 'undefined') {
   const s2 = 'color:#ede8dc;font-size:12px;font-family:monospace';
   const s3 = 'color:#888;font-size:11px';
   console.log('%cSWRV ON THE GO', s1);
-  console.log('%c© 2025 Swerve (Robert Birdsong). All rights reserved.', s2);
+  console.log('%c© 2026 SWRV BIRDSONG. All rights reserved.', s2);
   console.log('%cThis site is proprietary. Unauthorized copying is prohibited.', s3);
   console.log('%cswrvonthego.pro', s3);
 }

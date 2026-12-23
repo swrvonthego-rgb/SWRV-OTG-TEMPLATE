@@ -2,16 +2,25 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BYOB Timer">
 <meta name="theme-color" content="#0a0a0a">
-<link rel="apple-touch-icon" href="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/BYOB_GOLDEN_LOGO_rlznqa.png">
-<link rel="icon" href="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/BYOB_GOLDEN_LOGO_rlznqa.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="preload" href="fonts/bebas-neue-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="icons/bg-640.webp" as="image" fetchpriority="low">
 <title>BYOB — BE YOUR OWN BODYGUARD</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@300;400;600;700&display=swap');
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/barlow-condensed-400.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-600.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-700.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face{font-family:'Bebas Neue';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/bebas-neue-400.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 :root{
   --red:#ff2d2d;--orange:#ff7a00;--gold:#ffd600;
@@ -22,19 +31,25 @@
   --border:rgba(255,255,255,0.08);
   --ease:cubic-bezier(0.34,1.56,0.64,1);
 }
-html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',sans-serif;color:var(--white);overflow:hidden;touch-action:manipulation;}
+html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',sans-serif;color:var(--white);overflow:hidden;touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}
+button,[onclick],.nav-btn,.video-card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+button{transition:opacity .08s linear,transform .12s ease;}
+button:not(:disabled):active{opacity:.72;}
+input,textarea,select{-webkit-user-select:text;user-select:text;font-size:max(16px,1em);}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important;}}
 
 /* BG */
-.bg-image{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.35;filter:blur(2px);transform:scale(1.05);z-index:0;pointer-events:none;}
+.bg-image{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.35;z-index:0;pointer-events:none;}
 .bg-vignette{position:fixed;inset:0;background:radial-gradient(ellipse at center,transparent 0%,rgba(0,0,0,0.75) 100%);z-index:0;pointer-events:none;}
 .bg-scanlines{position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.08) 3px,rgba(0,0,0,0.08) 4px);z-index:0;pointer-events:none;}
 
 /* APP SHELL */
-.app{max-width:430px;margin:0 auto;display:flex;flex-direction:column;height:100%;position:relative;z-index:2;background:rgba(8,8,8,0.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 0 80px rgba(0,0,0,0.9),inset 0 0 0 1px rgba(255,255,255,0.04);}
+.app{max-width:430px;margin:0 auto;display:flex;flex-direction:column;height:100%;position:relative;z-index:2;background:rgba(8,8,8,0.78);box-shadow:0 0 80px rgba(0,0,0,0.9),inset 0 0 0 1px rgba(255,255,255,0.04);}
 
 /* HEADER */
-.header{padding:16px 18px 12px;background:rgba(0,0,0,0.5);border-bottom:1px solid rgba(255,45,45,0.25);flex-shrink:0;text-align:center;position:relative;}
-.byob-title{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;letter-spacing:0.4em;color:var(--red);text-shadow:0 0 30px rgba(255,45,45,0.5),0 4px 8px rgba(0,0,0,0.8);line-height:1;animation:titleGlow 3s ease-in-out infinite alternate;}
+.header{padding:calc(16px + env(safe-area-inset-top)) 18px 12px;background:rgba(0,0,0,0.5);border-bottom:1px solid rgba(255,45,45,0.25);flex-shrink:0;text-align:center;position:relative;}
+.byob-title{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;letter-spacing:0.4em;color:var(--red);text-shadow:0 0 34px rgba(255,45,45,0.6),0 4px 8px rgba(0,0,0,0.8);line-height:1;}
 @keyframes titleGlow{from{text-shadow:0 0 20px rgba(255,45,45,0.4),0 4px 8px rgba(0,0,0,0.8);}to{text-shadow:0 0 45px rgba(255,45,45,0.8),0 0 80px rgba(255,45,45,0.3),0 4px 8px rgba(0,0,0,0.8);}}
 .byob-sub{font-size:0.58rem;letter-spacing:0.35em;color:var(--dim);margin-top:2px;text-transform:uppercase;}
 .btn-flip{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.6);padding:5px 10px;border-radius:6px;font-family:'Bebas Neue',sans-serif;font-size:0.75rem;letter-spacing:0.1em;cursor:pointer;transition:all 0.2s;}
@@ -57,6 +72,17 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
 .timer-layout{display:flex;flex-direction:column;flex:1;min-height:0;position:relative;}
 .timer-main{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;padding-bottom:60px;scrollbar-width:none;}
 .timer-main::-webkit-scrollbar{display:none;}
+.timer-layout.recording-mode .timer-main{order:2;flex:0 0 auto;overflow:hidden;padding-bottom:52px;border-top:3px solid rgba(255,45,45,0.5);background:rgba(0,0,0,0.55);}
+@keyframes badgePulse{0%,100%{opacity:1;}50%{opacity:0.65;}}
+.timer-layout.recording-mode .ring-area{flex:0 0 auto;padding:6px 0 2px;}
+.timer-layout.recording-mode .ring-wrap{width:92px;height:92px;}
+.timer-layout.recording-mode .ring-inner{width:80px;height:80px;}
+.timer-layout.recording-mode .phase-label{font-size:0.45rem;}
+.timer-layout.recording-mode .timer-num{font-size:2.2rem;}
+.timer-layout.recording-mode .set-badge,.timer-layout.recording-mode .round-track,.timer-layout.recording-mode .phase-sub,.timer-layout.recording-mode .total-time,.timer-layout.recording-mode .phase-btns,.timer-layout.recording-mode .moto{display:none;}
+.timer-layout.recording-mode .controls{padding:8px 12px;gap:8px;}
+.timer-layout.recording-mode .btn-start{padding:12px 0;font-size:1.4rem;}
+.timer-layout.recording-mode .btn-reset{padding:10px 12px;font-size:0.7rem;}
 
 /* RING AREA */
 .ring-area{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;min-height:0;}
@@ -114,7 +140,7 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
 
 /* MUSIC DRAWER */
 .timer-layout{position:relative;}
-.music-drawer{position:absolute;bottom:0;left:0;right:0;z-index:50;background:rgba(6,6,6,0.97);border-top:1px solid rgba(255,45,45,0.4);max-height:46px;overflow:hidden;transition:max-height 0.4s cubic-bezier(0.4,0,0.2,1);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}
+.music-drawer{position:absolute;bottom:0;left:0;right:0;z-index:50;background:rgba(6,6,6,0.97);border-top:1px solid rgba(255,45,45,0.4);max-height:46px;overflow:hidden;transition:max-height 0.4s cubic-bezier(0.4,0,0.2,1);}
 .music-drawer.open{max-height:70vh;overflow-y:auto;overflow-x:visible;-webkit-overflow-scrolling:touch;}
 .music-drawer::-webkit-scrollbar{display:none;}
 .music-drawer-handle{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;position:relative;z-index:55;}
@@ -154,7 +180,7 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
 .file-count{font-size:0.65rem;color:var(--dim);margin-top:8px;}
 
 /* NAV */
-.bottom-nav{background:rgba(0,0,0,0.7);border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:100;flex-shrink:0;backdrop-filter:blur(10px);}
+.bottom-nav{background:rgba(0,0,0,0.9);border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:100;flex-shrink:0;}
 .nav-btn{flex:1;padding:14px 0 12px;background:transparent;border:none;color:var(--dim);font-family:'Bebas Neue',sans-serif;font-size:1.05rem;letter-spacing:0.1em;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;position:relative;}
 .nav-btn.active{color:var(--red);}
 .nav-btn.active::after{content:'';position:absolute;top:0;left:20%;right:20%;height:2px;background:var(--red);border-radius:0 0 2px 2px;box-shadow:0 0 8px rgba(255,45,45,0.6);}
@@ -202,7 +228,7 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
 .settings-input-row{display:flex;align-items:center;gap:10px;}
 .settings-input{flex:1;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:12px;color:var(--white);font-size:1rem;font-family:'Bebas Neue',sans-serif;text-align:center;outline:none;}
 .settings-input:focus{border-color:rgba(255,255,255,0.3);background:rgba(255,255,255,0.08);}
-.settings-btn-adj{width:40px;height:40px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:var(--white);font-size:1.3rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;}
+.settings-btn-adj{width:44px;height:44px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:var(--white);font-size:1.3rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;}
 .settings-btn-adj:active{background:rgba(255,255,255,0.15);transform:scale(0.92);}
 .settings-info{font-size:0.6rem;color:var(--dim);margin-top:4px;letter-spacing:0.05em;}
 .settings-btns{display:flex;gap:10px;margin-top:24px;}
@@ -210,6 +236,11 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
 .settings-btn-apply:active{transform:scale(0.97);}
 .settings-btn-cancel{flex:1;padding:14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:12px;color:var(--white);font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:0.1em;cursor:pointer;transition:all 0.15s;}
 .settings-btn-cancel:active{background:rgba(255,255,255,0.15);}
+
+/* CAMERA / VIDEO RECORDING */
+.btn-rec-toggle{background:linear-gradient(135deg,rgba(64,196,255,0.3),rgba(64,196,255,0.1));border:1px solid rgba(64,196,255,0.4);color:var(--blue);padding:10px 16px;border-radius:8px;font-family:'Bebas Neue',sans-serif;font-size:0.9rem;letter-spacing:0.1em;cursor:pointer;transition:all 0.15s;-webkit-tap-highlight-color:transparent;}
+.btn-rec-toggle:active{transform:scale(0.95);}
+.btn-rec-toggle.active{background:linear-gradient(135deg,rgba(255,45,45,0.4),rgba(255,45,45,0.15));border-color:rgba(255,45,45,0.6);color:var(--red);}
 
 /* PLAYER EXPAND */
 .player-expanded{position:fixed!important;inset:0!important;z-index:9999!important;background:#000!important;border-radius:0!important;margin:0!important;padding-top:55px!important;}
@@ -276,7 +307,7 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
 .sw-ctrl-row{display:flex;align-items:center;gap:10px;}
 .sw-ctrl-label{font-family:'Bebas Neue',sans-serif;font-size:0.75rem;letter-spacing:0.2em;color:var(--dim);width:52px;flex-shrink:0;}
 .sw-round-selector{display:flex;align-items:center;gap:8px;}
-.sw-adj{width:32px;height:32px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:var(--white);font-size:1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;transition:all 0.15s;}
+.sw-adj{width:40px;height:40px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:var(--white);font-size:1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;transition:all 0.15s;}
 .sw-adj:active{background:rgba(255,255,255,0.15);transform:scale(0.92);}
 .sw-round-val{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:var(--white);min-width:32px;text-align:center;}
 .sw-loop-btn{padding:5px 12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:16px;color:var(--dim);font-family:'Bebas Neue',sans-serif;font-size:0.7rem;letter-spacing:0.1em;cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;}
@@ -367,11 +398,170 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
   .music-drawer{position:relative;border-top:none;border-left:1px solid var(--border);flex:0.8;max-height:none!important;height:100%;overflow-y:auto!important;}
   .music-drawer-handle{border-bottom:1px solid var(--border);}
 }
+.camera-side{display:none;background:#000;position:relative;overflow:hidden;min-height:0;order:1;}
+.timer-layout.recording-mode .camera-side{display:flex;flex-direction:column;flex:1 1 0;}
+.cam-bar{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:6px 8px;background:#000;border-bottom:1px solid rgba(255,45,45,0.35);z-index:45;}
+.cam-view{position:relative;flex:1 1 0;min-height:0;overflow:hidden;}
+#recordingCamera{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;opacity:0.01;pointer-events:none;}
+#recPreview{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;background:#000;}
+\.rec-overlay-badge{flex:0 0 auto;background:rgba(255,45,45,0.95);color:#fff;padding:5px 10px;border-radius:8px;font-family:'Bebas Neue',sans-serif;font-size:0.8rem;letter-spacing:0.1em;animation:badgePulse 1s infinite;box-shadow:0 0 20px rgba(255,45,45,0.6);}
+.rec-overlay-badge{flex:0 0 auto;background:rgba(255,45,45,0.95);color:#fff;padding:5px 10px;border-radius:8px;font-family:'Bebas Neue',sans-serif;font-size:0.8rem;letter-spacing:0.1em;animation:badgePulse 1s infinite;box-shadow:0 0 16px rgba(255,45,45,0.6);}
+.rec-overlay-badge.pre{background:rgba(70,70,70,0.9);animation:none;box-shadow:none;}
+.rec-time-overlay{display:none;flex:0 0 auto;margin-left:auto;background:rgba(0,0,0,0.75);color:#fff;padding:4px 10px;border-radius:8px;font-family:'Bebas Neue',sans-serif;font-size:0.95rem;letter-spacing:0.1em;border:1px solid rgba(255,45,45,0.5);}
+body.rec-live .rec-time-overlay{display:block;}
+.cam-view.native #recordingCamera{opacity:1;object-fit:contain;background:#000;}
+.cam-view.native.mirror #recordingCamera{transform:scaleX(-1);}
+.cam-view.native #recPreview{visibility:hidden;}
+.cam-hud{display:none;position:absolute;left:0;right:0;bottom:0;padding:34px 12px 10px;flex-direction:column;align-items:center;background:linear-gradient(180deg,transparent,rgba(0,0,0,0.75));font-family:'Bebas Neue',sans-serif;z-index:30;pointer-events:none;}
+.cam-view.native .cam-hud{display:flex;}
+#hudSet{font-size:1rem;letter-spacing:0.2em;color:var(--red);}
+#hudNum{font-size:4.5rem;line-height:0.95;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,0.9);}
+#hudPhase{font-size:1rem;letter-spacing:0.3em;color:#ddd;}
+.aud-meter{display:flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid rgba(255,255,255,0.3);border-radius:8px;background:rgba(255,255,255,0.08);font-family:'Bebas Neue',sans-serif;font-size:0.8rem;letter-spacing:0.08em;color:#fff;}
+.aud-bar{width:54px;height:8px;border-radius:4px;background:rgba(255,255,255,0.15);overflow:hidden;}
+.aud-bar i{display:block;height:100%;width:0;background:var(--green);transition:width 0.08s;}
+.rec-note{font-size:0.7rem;color:var(--dim);line-height:1.3;margin:0 0 8px;}
+.cam-tools{flex:1 1 auto;display:flex;flex-wrap:wrap;gap:5px;}
+.chip{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.3);color:#fff;padding:4px 8px;border-radius:8px;font-family:'Bebas Neue',sans-serif;font-size:0.8rem;letter-spacing:0.08em;-webkit-tap-highlight-color:transparent;}
+.chip.on{background:rgba(255,45,45,0.85);border-color:#ff2d2d;}
+.chip.dim{opacity:0.45;}
+body.rec-live .cam-tools .q,body.rec-live .cam-tools .f,body.rec-live #chipAuto,body.rec-live #chipOverlay,body.rec-live #chipFlip{display:none;}
+.cam-stat{position:absolute;left:10px;bottom:10px;z-index:45;background:rgba(0,0,0,0.6);color:#ddd;padding:4px 8px;border-radius:6px;font-family:'Bebas Neue',sans-serif;font-size:0.8rem;letter-spacing:0.08em;pointer-events:none;}
+.cam-toast{display:none;position:absolute;left:12px;right:12px;bottom:44px;z-index:55;background:rgba(0,0,0,0.85);border:1px solid rgba(255,214,0,0.6);color:#ffd600;padding:8px 12px;border-radius:10px;text-align:center;font-family:'Barlow Condensed',sans-serif;font-size:0.95rem;line-height:1.25;pointer-events:none;}
+.cam-toast.show{display:block;}
+.cam-msg{display:none;position:absolute;left:14px;right:14px;top:50%;transform:translateY(-50%);z-index:60;background:rgba(0,0,0,0.92);border:2px solid var(--red);border-radius:14px;padding:16px;text-align:center;font-family:'Barlow Condensed',sans-serif;font-size:1.05rem;line-height:1.3;color:#fff;}
+.cam-msg.show{display:block;}
+.cam-msg b{color:var(--gold);}
+.cam-msg button{margin:12px 5px 0;background:linear-gradient(160deg,#ff3d3d,#cc1111);border:none;color:#fff;padding:12px 20px;border-radius:10px;font-family:'Bebas Neue',sans-serif;font-size:1.15rem;letter-spacing:0.12em;}
+.btn-record{display:none;border-radius:14px;border:1px solid rgba(255,45,45,0.6);background:linear-gradient(160deg,#ff3d3d,#a30d0d);color:#fff;font-family:'Bebas Neue',sans-serif;letter-spacing:0.1em;-webkit-tap-highlight-color:transparent;}
+.btn-record.live{background:#fff;color:#c00;animation:badgePulse 1s infinite;}
+.timer-layout.recording-mode .btn-record{display:block;padding:10px 12px;font-size:0.95rem;}
+.timer-layout.recording-mode .btn-rec-toggle{flex:0 0 auto;padding:10px 10px;font-size:0.85rem!important;}
+
+/* NUTRITION & HEALTH */
+.nx-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px;}
+.nx-today{display:flex;gap:14px;align-items:center;}
+.nx-ringwrap{position:relative;width:112px;height:112px;flex:0 0 auto;}
+.nx-ringsvg{width:100%;height:100%;}
+#nxRing{transition:stroke-dashoffset 0.5s ease,stroke 0.3s;}
+.nx-ringc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;}
+.nx-ringc #nxLeft{font-size:2rem;line-height:1;color:var(--white);}
+.nx-ringc #nxLeftLbl{font-size:0.6rem;letter-spacing:0.18em;color:var(--dim);}
+.nx-bars{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px;}
+.nx-bar-h{display:flex;justify-content:space-between;font-family:'Bebas Neue',sans-serif;font-size:0.8rem;letter-spacing:0.12em;color:var(--dim);margin-bottom:3px;}
+.nx-bar-h span:last-child{color:var(--white);}
+.nx-bar-t{height:7px;border-radius:5px;background:rgba(255,255,255,0.08);overflow:hidden;}
+.nx-bar-f{height:100%;width:0;border-radius:5px;transition:width 0.5s ease;}
+.nx-bar-f.p{background:var(--red);}.nx-bar-f.c{background:var(--gold);}.nx-bar-f.f{background:var(--blue);}
+.nx-eatline{display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;color:var(--dim);letter-spacing:0.05em;margin:-4px 2px 12px;}
+.nx-link{background:none;border:none;color:var(--blue);font-family:'Bebas Neue',sans-serif;letter-spacing:0.12em;font-size:0.85rem;padding:6px 4px;-webkit-tap-highlight-color:transparent;}
+.nx-scan{width:100%;padding:18px;border:none;border-radius:14px;background:linear-gradient(160deg,#00c853,#009624);color:#fff;font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:0.18em;box-shadow:0 8px 24px rgba(0,200,83,0.3),inset 0 1px 0 rgba(255,255,255,0.25);-webkit-tap-highlight-color:transparent;}
+.nx-scan:active{transform:scale(0.98);}
+.nx-subrow{display:flex;justify-content:center;gap:18px;margin:2px 0 14px;}
+.nx-empty{padding:14px;text-align:center;color:var(--dim);font-size:0.9rem;background:var(--card);border:1px dashed var(--border);border-radius:12px;margin-bottom:12px;}
+.nx-meal{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px;margin-bottom:8px;}
+.nx-meal img,.nx-meal-ph{width:52px;height:52px;border-radius:9px;object-fit:cover;flex:0 0 auto;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;font-size:1.4rem;}
+.nx-meal-info{flex:1;min-width:0;}
+.nx-meal-name{font-family:'Bebas Neue',sans-serif;font-size:1.05rem;letter-spacing:0.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nx-meal-sub{font-size:0.72rem;color:var(--dim);letter-spacing:0.04em;}
+.nx-x{background:none;border:none;color:var(--dim);font-size:1.4rem;line-height:1;padding:6px 10px;-webkit-tap-highlight-color:transparent;}
+.nx-x:active{color:var(--red);}
+.nx-coachbtn{width:100%;padding:12px;margin:4px 0 12px;background:rgba(64,196,255,0.12);border:1px solid rgba(64,196,255,0.4);border-radius:12px;color:var(--blue);font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:0.15em;}
+.nx-coach-h{font-family:'Bebas Neue',sans-serif;letter-spacing:0.15em;color:var(--blue);margin-bottom:6px;}
+.nx-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;text-align:center;}
+.nx-stats b{display:block;font-family:'Bebas Neue',sans-serif;font-size:1.5rem;line-height:1;color:var(--white);}
+.nx-stats b.dn{color:var(--green);}.nx-stats b.up{color:var(--orange);}
+.nx-stats span{font-size:0.55rem;letter-spacing:0.1em;color:var(--dim);}
+.nx-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0;}
+.nx-chip{background:rgba(255,255,255,0.06);border:1px solid var(--border);color:var(--white);padding:6px 11px;border-radius:9px;font-family:'Bebas Neue',sans-serif;font-size:0.85rem;letter-spacing:0.1em;-webkit-tap-highlight-color:transparent;}
+.nx-chip.on{background:rgba(0,230,118,0.18);border-color:rgba(0,230,118,0.6);color:var(--green);}
+.nx-grow{flex:1;}
+.nx-chart{width:100%;height:auto;display:block;margin:4px 0 2px;}
+.nx-legend{display:flex;gap:14px;font-size:0.65rem;color:var(--dim);letter-spacing:0.08em;margin-bottom:8px;}
+.nx-legend .g::before,.nx-legend .o::before,.nx-legend .y::before{content:'';display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;}
+.nx-legend .g::before{background:var(--green);}.nx-legend .o::before{background:var(--orange);}.nx-legend .y::before{background:var(--gold);}
+.nx-logrow{display:flex;gap:6px;align-items:stretch;margin:6px 0;}
+.nx-logrow input,.nx-f input,.nx-f select{width:100%;background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:9px;color:var(--white);padding:10px;font-family:'Barlow Condensed',sans-serif;font-size:1.05rem;min-width:0;}
+.nx-logrow input{text-align:center;flex:1;}
+.nx-step{width:42px;background:rgba(255,255,255,0.08);border:1px solid var(--border);border-radius:9px;color:var(--white);font-size:1.3rem;}
+.nx-goalline{font-size:0.85rem;color:var(--dim);margin:4px 0 6px;}
+.nx-wlist .nx-wrow{display:flex;align-items:center;gap:8px;font-size:0.85rem;padding:5px 0;border-bottom:1px solid var(--border);}
+.nx-wrow span{color:var(--dim);flex:0 0 84px;}.nx-wrow b{flex:1;font-weight:600;}.nx-wrow em{font-style:normal;color:var(--dim);font-size:0.7rem;letter-spacing:0.06em;}
+.nx-hrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);}
+.nx-hrow b{display:block;font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:0.08em;}
+.nx-hrow span{font-size:0.72rem;color:var(--dim);}
+.nx-hbtns{display:flex;gap:6px;}
+.nx-btn{padding:13px 16px;border:none;border-radius:11px;background:linear-gradient(160deg,#ff3d3d,#cc1111);color:#fff;font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:0.12em;-webkit-tap-highlight-color:transparent;}
+.nx-btn.ghost{background:rgba(255,255,255,0.08);border:1px solid var(--border);}
+.nx-btn.sm{padding:9px 12px;font-size:0.9rem;}
+.nx-btnrow{display:flex;flex-direction:column;gap:8px;margin-top:14px;}
+.nx-logrow .nx-btn.sm{flex:0 0 auto;}
+.nx-fine{font-size:0.7rem;color:var(--dim);margin-top:8px;line-height:1.3;}
+.nx-sheet{position:fixed;top:0;left:0;right:0;bottom:0;z-index:15000;background:rgba(0,0,0,0.82);display:flex;align-items:flex-end;justify-content:center;}
+.nx-sheet-panel{width:100%;max-width:430px;max-height:92vh;max-height:92dvh;overflow-y:auto;background:#0f0f0f;border-top:2px solid rgba(255,45,45,0.5);border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch;}
+.nx-res-head{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.nx-res-head img{width:64px;height:64px;border-radius:12px;object-fit:cover;}
+.nx-res-head>div:nth-child(2){flex:1;min-width:0;}
+.nx-res-title{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:0.1em;color:var(--white);}
+.nx-conf{font-size:0.65rem;letter-spacing:0.1em;color:var(--dim);}
+.nx-score{font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--green);line-height:1;}
+.nx-score small{font-size:0.8rem;color:var(--dim);}
+.nx-macros{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 4px;margin:8px 0;}
+.nx-macros b{display:block;font-family:'Bebas Neue',sans-serif;font-size:1.3rem;line-height:1;}
+.nx-macros span{font-size:0.55rem;letter-spacing:0.1em;color:var(--dim);}
+.nx-lbl{font-family:'Bebas Neue',sans-serif;font-size:0.8rem;letter-spacing:0.18em;color:var(--dim);margin:12px 0 4px;}
+.nx-assess{font-size:0.95rem;line-height:1.35;margin:6px 0;}
+.nx-assess.fits{color:var(--gold);}
+.nx-tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;}
+.nx-tag{font-size:0.75rem;padding:4px 9px;border-radius:8px;}
+.nx-tag.pro{background:rgba(0,230,118,0.14);color:var(--green);}.nx-tag.con{background:rgba(255,45,45,0.14);color:#ff8a8a;}
+.nx-tips{margin:4px 0 4px 18px;font-size:0.9rem;line-height:1.35;}
+.nx-tips.ok{color:var(--green);}
+.nx-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:0.9rem;}
+.nx-item span{display:block;color:var(--dim);font-size:0.72rem;}
+.nx-item-k{white-space:nowrap;display:flex;align-items:center;}
+.nx-note{font-size:0.95rem;line-height:1.35;margin:8px 0;}
+.nx-steps{margin:8px 0 8px 20px;font-size:0.92rem;line-height:1.4;}
+.nx-steps li{margin-bottom:5px;}
+.nx-code{background:#000;border:1px solid var(--border);border-radius:9px;padding:10px;font-family:ui-monospace,Menlo,monospace;font-size:0.72rem;word-break:break-all;color:var(--green);margin:8px 0;}
+.nx-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;}
+.nx-f{display:block;font-size:0.7rem;letter-spacing:0.08em;color:var(--dim);margin:6px 0;}
+.nx-f input,.nx-f select{margin-top:3px;}
+.nx-busy{display:flex;flex-direction:column;align-items:center;gap:14px;padding:28px 10px;font-family:'Bebas Neue',sans-serif;letter-spacing:0.12em;font-size:1.1rem;text-align:center;}
+.nx-busy.inline{padding:14px 10px;}
+.nx-spin{width:34px;height:34px;border-radius:50%;border:4px solid rgba(255,255,255,0.15);border-top-color:var(--green);animation:nxspin 0.8s linear infinite;}
+@keyframes nxspin{to{transform:rotate(360deg);}}
+.nx-btnrow.tight{margin-top:10px;gap:8px;}
+.nx-btn.big{padding:17px 16px;font-size:1.4rem;}
+a.nx-btn{display:block;text-align:center;text-decoration:none;flex:1;}
+.vs-two{display:flex;gap:8px;}
+.vs-sum{font-family:'Bebas Neue',sans-serif;letter-spacing:0.08em;font-size:1.05rem;color:var(--white);margin:2px 0 6px;}
+.vs-warn{font-size:0.85rem;color:var(--gold);line-height:1.3;margin:4px 0;}
+.vs-video{width:100%;max-height:38vh;margin-top:12px;border-radius:12px;background:#000;border:2px solid rgba(255,45,45,0.5);}
+.vl-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);}
+.vl-info{flex:1;min-width:0;}
+.vl-info b{display:block;font-size:0.95rem;}
+.vl-info span{font-size:0.72rem;color:var(--dim);}
+#nxToast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:16000;background:rgba(0,0,0,0.92);border:1px solid rgba(0,230,118,0.5);color:#fff;padding:10px 16px;border-radius:12px;font-size:0.95rem;max-width:88vw;text-align:center;opacity:0;pointer-events:none;transition:opacity 0.25s;}
+#nxToast.show{opacity:1;}
+/* RECORDING MODE: give the camera the screen */
+body.rec-on .header,body.rec-on .mode-bar,body.rec-on .music-drawer,body.rec-on .bottom-nav,body.rec-on .timer-layout.recording-mode .ring-area{display:none;}
+body.rec-on .timer-layout.recording-mode .timer-main{padding-bottom:0;}
+@media (orientation:landscape) and (max-height:520px){
+  body.rec-on .timer-layout.recording-mode{flex-direction:row;}
+  body.rec-on .timer-layout.recording-mode .camera-side{order:1;flex:1 1 0;}
+  body.rec-on .timer-layout.recording-mode .timer-main{order:2;flex:0 0 220px;height:auto;border-top:none;border-left:3px solid rgba(255,45,45,0.5);justify-content:center;}
+  body.rec-on .timer-layout.recording-mode .controls{flex-wrap:wrap;margin-top:0;padding:8px;gap:6px;}
+  body.rec-on .timer-layout.recording-mode .btn-start{flex:1 1 100%;font-size:1.3rem;padding:10px 0;}
+  body.rec-on .timer-layout.recording-mode .btn-reset{flex:1;padding:8px;}
+  body.rec-on .timer-layout.recording-mode .btn-record,body.rec-on .timer-layout.recording-mode .btn-rec-toggle{flex:1;}
+  body.rec-on .timer-layout.recording-mode .btn-rec-toggle{flex:1;}
+}
 </style>
 </head>
 <body>
 
-<img src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/IMG_0980_wqsxtn.png" alt="" class="bg-image"/>
+<img src="icons/bg-640.webp" alt="" class="bg-image" decoding="async" width="640" height="640"/>
 <div class="bg-vignette"></div>
 <div class="bg-scanlines"></div>
 <div class="flash" id="flash"></div>
@@ -379,7 +569,7 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
 
 <!-- DONE SCREEN -->
 <div class="done-screen" id="doneScreen">
-  <img src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/BYOB_GOLDEN_LOGO_rlznqa.png" class="done-logo" alt="BYOB"/>
+  <img src="icons/logo-260.webp" class="done-logo" alt="BYOB" width="80" height="80" decoding="async" loading="lazy"/>
   <div class="done-title">WORKOUT COMPLETE</div>
   <div class="done-sub">BE YOUR OWN BODYGUARD</div>
   <div class="done-stats">
@@ -392,7 +582,7 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
 
 <!-- TIP MODAL -->
 <div class="tip-modal" id="tipModal">
-  <img src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/BYOB_GOLDEN_LOGO_rlznqa.png" class="tip-logo" alt="BYOB"/>
+  <img src="icons/logo-260.webp" class="tip-logo" alt="BYOB" width="130" height="130" decoding="async"/>
   <div class="tip-title">DAILY BODYGUARD TIP</div>
   <div class="tip-text" id="tipText"></div>
   <button class="btn-tip" onclick="closeTip()">LET'S WORK</button>
@@ -407,9 +597,9 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
     <div class="settings-group">
       <label class="settings-label">ROUND DURATION (seconds)</label>
       <div class="settings-input-row">
-        <button class="settings-btn-adj" onclick="adjustSetting('fightSec', -5)">−</button>
+        <button class="settings-btn-adj" aria-label="Decrease fight time" onclick="adjustSetting('fightSec', -5)">−</button>
         <input type="number" id="inputFightSec" class="settings-input" min="5" max="300" value="40">
-        <button class="settings-btn-adj" onclick="adjustSetting('fightSec', 5)">+</button>
+        <button class="settings-btn-adj" aria-label="Increase fight time" onclick="adjustSetting('fightSec', 5)">+</button>
       </div>
       <div class="settings-info">Work interval per round</div>
     </div>
@@ -417,9 +607,9 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
     <div class="settings-group">
       <label class="settings-label">REST DURATION (seconds)</label>
       <div class="settings-input-row">
-        <button class="settings-btn-adj" onclick="adjustSetting('restSec', -5)">−</button>
+        <button class="settings-btn-adj" aria-label="Decrease rest time" onclick="adjustSetting('restSec', -5)">−</button>
         <input type="number" id="inputRestSec" class="settings-input" min="5" max="180" value="20">
-        <button class="settings-btn-adj" onclick="adjustSetting('restSec', 5)">+</button>
+        <button class="settings-btn-adj" aria-label="Increase rest time" onclick="adjustSetting('restSec', 5)">+</button>
       </div>
       <div class="settings-info">Rest between rounds</div>
     </div>
@@ -427,9 +617,9 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
     <div class="settings-group">
       <label class="settings-label">ROUNDS PER SET</label>
       <div class="settings-input-row">
-        <button class="settings-btn-adj" onclick="adjustSetting('roundsPerSet', -1)">−</button>
+        <button class="settings-btn-adj" aria-label="Decrease rounds per set" onclick="adjustSetting('roundsPerSet', -1)">−</button>
         <input type="number" id="inputRoundsPerSet" class="settings-input" min="1" max="30" value="10">
-        <button class="settings-btn-adj" onclick="adjustSetting('roundsPerSet', 1)">+</button>
+        <button class="settings-btn-adj" aria-label="Increase rounds per set" onclick="adjustSetting('roundsPerSet', 1)">+</button>
       </div>
       <div class="settings-info">Rounds before big rest</div>
     </div>
@@ -437,9 +627,9 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
     <div class="settings-group">
       <label class="settings-label">NUMBER OF SETS</label>
       <div class="settings-input-row">
-        <button class="settings-btn-adj" onclick="adjustSetting('totalSets', -1)">−</button>
+        <button class="settings-btn-adj" aria-label="Decrease sets" onclick="adjustSetting('totalSets', -1)">−</button>
         <input type="number" id="inputTotalSets" class="settings-input" min="1" max="20" value="10">
-        <button class="settings-btn-adj" onclick="adjustSetting('totalSets', 1)">+</button>
+        <button class="settings-btn-adj" aria-label="Increase sets" onclick="adjustSetting('totalSets', 1)">+</button>
       </div>
       <div class="settings-info">Total workout sets</div>
     </div>
@@ -454,7 +644,7 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
 <div class="app">
   <!-- HEADER -->
   <div class="header">
-    <img src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/BYOB_GOLDEN_LOGO_rlznqa.png" alt="BYOB Logo" style="position:absolute; left:16px; top:50%; transform:translateY(-50%); width:32px; filter:drop-shadow(0 0 10px rgba(255,214,0,0.5));" />
+    <img src="icons/logo-96.webp" width="32" height="32" decoding="async" alt="BYOB Logo" style="position:absolute; left:16px; top:50%; transform:translateY(-50%); width:32px; filter:drop-shadow(0 0 10px rgba(255,214,0,0.5));" />
     <div class="byob-title">B Y O B</div>
     <div class="byob-sub">Be Your Own Bodyguard — HIIT Boxing</div>
     <button class="btn-flip" id="btnFlip" style="font-size:0.7rem;">⇆ FLIP SCREEN</button>
@@ -464,12 +654,41 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
   <div class="mode-bar">
     <button class="btn-mode active" id="modeHIIT" onclick="setMode('hiit')">⚡ HIIT (40s/20s)</button>
     <button class="btn-mode" id="modeBoxing" onclick="setMode('boxing')">🥊 BOXING (3m/1m)</button>
+    <button class="btn-mode" id="btnVids" onclick="openVideos()" aria-label="My videos" style="flex:0 0 48px;font-size:1.15rem;padding:9px 0;">&#127902;<sup class="vid-count" style="font-size:0.6rem;color:var(--red);"></sup></button>
     <button class="btn-mode" id="btnSettings" onclick="openSettings()" style="font-size:1rem;">⚙ SETTINGS</button>
   </div>
 
   <!-- TIMER TAB -->
   <div class="app-tabs active" id="tab-timer">
     <div class="timer-layout">
+      <!-- LIVE CAMERA PREVIEW (recording mode) -->
+      <div class="camera-side" id="camSide">
+        <div class="cam-bar">
+          <div class="rec-overlay-badge pre" id="recBadge">PREVIEW</div>
+          <div class="cam-tools" id="camTools">
+            <div class="aud-meter" title="Sound being recorded"><b>AUDIO</b><div class="aud-bar"><i id="audLvl"></i></div></div>
+            <button class="chip" id="chipMic" onclick="toggleMic()">MIC ON</button>
+            <button class="chip q" data-q="720" onclick="setQuality('720')">720p</button>
+            <button class="chip q" data-q="1080" onclick="setQuality('1080')">1080p</button>
+            <button class="chip q" data-q="4k" onclick="setQuality('4k')">4K</button>
+            <button class="chip f" data-f="30" onclick="setFps(30)">30 FPS</button>
+            <button class="chip f" data-f="60" onclick="setFps(60)">60 FPS</button>
+            <button class="chip" id="chipFlip" onclick="flipCamera()">&#8634; FLIP</button>
+            <button class="chip" id="chipAuto" onclick="toggleAutoRec()">AUTO-REC ON</button>
+            <button class="chip" id="chipOverlay" onclick="toggleOverlay()">OVERLAY ON</button>
+            <button class="chip" id="chipVids" onclick="openVideos()">&#127902; VIDEOS<sup class="vid-count"></sup></button>
+          </div>
+          <div class="rec-time-overlay" id="recTimeOverlay">00:00</div>
+        </div>
+        <div class="cam-view">
+          <video id="recordingCamera" autoplay playsinline muted webkit-playsinline></video>
+          <canvas id="recPreview"></canvas>
+          <div class="cam-hud" id="camHud"><div id="hudSet"></div><div id="hudNum"></div><div id="hudPhase"></div></div>
+          <div class="cam-stat" id="camStat"></div>
+          <div class="cam-toast" id="camToast"></div>
+          <div class="cam-msg" id="camMsg"></div>
+        </div>
+      </div>
       <div class="timer-main">
         <!-- RING AREA -->
         <div class="ring-area">
@@ -511,6 +730,8 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
         <div class="controls">
           <button class="btn-start s-start" id="startBtn" onclick="toggleTimer()">START</button>
           <button class="btn-reset" onclick="hardReset()">↺<br>RESET</button>
+          <button class="btn-record" id="btnRecord" onclick="toggleRecording()">&#9679; REC</button>
+          <button class="btn-rec-toggle" id="btnRecMode" onclick="toggleCamera()" style="font-size:1.1rem;flex:0.8;">&#127909; CAMERA</button>
         </div>
       </div>
 
@@ -537,17 +758,18 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
         <!-- BUILT-IN -->
         <div class="music-panel show" id="panelBuiltin">
           <div class="music-controls-row">
-            <button class="btn-mc" onclick="rewindMusic()" title="Previous">⏮</button>
-            <button class="btn-mc play-main" onclick="playMusic()" title="Play">▶</button>
-            <button class="btn-mc" onclick="pauseMusic()" title="Pause">⏸</button>
-            <button class="btn-mc" onclick="stopMusic()" title="Stop">⏹</button>
-            <button class="btn-mc" onclick="nextMusic()" title="Next">⏭</button>
-            <button class="btn-mc" id="btnMute" onclick="toggleMute()" title="Mute">🔊</button>
+            <button class="btn-mc" onclick="rewindMusic()" title="Previous" aria-label="Previous track">⏮</button>
+            <button class="btn-mc play-main" onclick="playMusic()" title="Play" aria-label="Play">▶</button>
+            <button class="btn-mc" onclick="pauseMusic()" title="Pause" aria-label="Pause">⏸</button>
+            <button class="btn-mc" onclick="stopMusic()" title="Stop" aria-label="Stop">⏹</button>
+            <button class="btn-mc" onclick="nextMusic()" title="Next" aria-label="Next track">⏭</button>
+            <button class="btn-mc" id="btnMute" onclick="toggleMute()" title="Mute" aria-label="Mute">🔊</button>
           </div>
         </div>
 
         <!-- YOUTUBE -->
         <div class="music-panel" id="panelYT">
+          <div class="rec-note">Recording: audio from this player cannot be captured directly by a web page. It is picked up through the microphone from your speaker.</div>
           <div class="player-url-row">
             <input class="player-url-input" id="ytInput" placeholder="YouTube Playlist ID or URL" value="PLRBp0Fe2GpgnIh0AiYKh7o7HnYAej-5ph"/>
             <button class="btn-load" onclick="loadYT()">LOAD</button>
@@ -559,17 +781,18 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
           <div class="player-error" id="ytError"></div>
           <div id="ytPlayerContainer"></div>
           <div class="music-controls-row">
-            <button class="btn-mc" onclick="rewindMusic()">⏮</button>
-            <button class="btn-mc play-main" onclick="playMusic()">▶</button>
-            <button class="btn-mc" onclick="pauseMusic()">⏸</button>
-            <button class="btn-mc" onclick="nextMusic()">⏭</button>
-            <button class="btn-mc" onclick="toggleMute()">🔊</button>
+            <button class="btn-mc" onclick="rewindMusic()" aria-label="Previous track">⏮</button>
+            <button class="btn-mc play-main" onclick="playMusic()" aria-label="Play">▶</button>
+            <button class="btn-mc" onclick="pauseMusic()" aria-label="Pause">⏸</button>
+            <button class="btn-mc" onclick="nextMusic()" aria-label="Next track">⏭</button>
+            <button class="btn-mc" onclick="toggleMute()" aria-label="Mute">🔊</button>
           </div>
           <div class="btn-expand" onclick="expandPlayer('ytPlayerContainer')">⤢ FULL SCREEN</div>
         </div>
 
         <!-- APPLE MUSIC -->
         <div class="music-panel" id="panelAM">
+          <div class="rec-note">Recording: audio from this player cannot be captured directly by a web page. It is picked up through the microphone from your speaker.</div>
           <div class="player-url-row">
             <input class="player-url-input" id="amInput" placeholder="Apple Music Playlist URL"/>
             <button class="btn-load" onclick="loadAM()">LOAD</button>
@@ -581,6 +804,7 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
 
         <!-- SPOTIFY -->
         <div class="music-panel" id="panelSpotify">
+          <div class="rec-note">Recording: audio from this player cannot be captured directly by a web page. It is picked up through the microphone from your speaker.</div>
           <div class="player-url-row">
             <input class="player-url-input" id="spotifyInput" placeholder="Spotify Playlist or Album URL"/>
             <button class="btn-load" onclick="loadSpotify()">LOAD</button>
@@ -600,15 +824,16 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
             <div class="file-count" id="fileCount">No files selected</div>
           </div>
           <div class="music-controls-row">
-            <button class="btn-mc" onclick="rewindMusic()">⏮</button>
-            <button class="btn-mc play-main" onclick="playMusic()">▶</button>
-            <button class="btn-mc" onclick="pauseMusic()">⏸</button>
-            <button class="btn-mc" onclick="nextMusic()">⏭</button>
-            <button class="btn-mc" onclick="toggleMute()">🔊</button>
+            <button class="btn-mc" onclick="rewindMusic()" aria-label="Previous track">⏮</button>
+            <button class="btn-mc play-main" onclick="playMusic()" aria-label="Play">▶</button>
+            <button class="btn-mc" onclick="pauseMusic()" aria-label="Pause">⏸</button>
+            <button class="btn-mc" onclick="nextMusic()" aria-label="Next track">⏭</button>
+            <button class="btn-mc" onclick="toggleMute()" aria-label="Mute">🔊</button>
           </div>
         </div>
       </div>
     </div>
+
   </div>
 
   <!-- VIDEOS TAB -->
@@ -649,9 +874,9 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
           <div class="sw-ctrl-row">
             <div class="sw-ctrl-label">ROUNDS</div>
             <div class="sw-round-selector">
-              <button class="sw-adj" onclick="adjustRounds('sw1',-1)">−</button>
+              <button class="sw-adj" aria-label="Decrease rounds" onclick="adjustRounds('sw1',-1)">−</button>
               <div class="sw-round-val" id="sw1Rounds">3</div>
-              <button class="sw-adj" onclick="adjustRounds('sw1',1)">+</button>
+              <button class="sw-adj" aria-label="Increase rounds" onclick="adjustRounds('sw1',1)">+</button>
               <button class="sw-loop-btn" id="sw1LoopBtn" onclick="toggleLoop('sw1')">LOOP</button>
             </div>
           </div>
@@ -688,9 +913,9 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
           <div class="sw-ctrl-row">
             <div class="sw-ctrl-label">ROUNDS</div>
             <div class="sw-round-selector">
-              <button class="sw-adj" onclick="adjustRounds('sw2',-1)">−</button>
+              <button class="sw-adj" aria-label="Decrease rounds" onclick="adjustRounds('sw2',-1)">−</button>
               <div class="sw-round-val" id="sw2Rounds">3</div>
-              <button class="sw-adj" onclick="adjustRounds('sw2',1)">+</button>
+              <button class="sw-adj" aria-label="Increase rounds" onclick="adjustRounds('sw2',1)">+</button>
               <button class="sw-loop-btn" id="sw2LoopBtn" onclick="toggleLoop('sw2')">LOOP</button>
             </div>
           </div>
@@ -743,28 +968,28 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
     <div class="video-grid">
       <div class="video-card" onclick="alert('Video player coming soon!')">
         <div class="video-thumb">
-          <img class="video-thumb-img" src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/IMG_0980_wqsxtn.png" alt="Stance"/>
+          <img class="video-thumb-img" src="icons/thumb-a.webp" loading="lazy" decoding="async" alt="Stance"/>
           <div class="video-play"><div class="video-play-btn">▶</div></div>
         </div>
         <div class="video-info"><div class="video-title">STANCE & GUARD</div><div class="video-meta">2:45 • FUNDAMENTALS</div></div>
       </div>
       <div class="video-card" onclick="alert('Video player coming soon!')">
         <div class="video-thumb">
-          <img class="video-thumb-img" src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141264/IMG_0190_mpkuxg.png" alt="Jab"/>
+          <img class="video-thumb-img" src="icons/thumb-b.webp" loading="lazy" decoding="async" alt="Jab"/>
           <div class="video-play"><div class="video-play-btn">▶</div></div>
         </div>
         <div class="video-info"><div class="video-title">THE JAB</div><div class="video-meta">3:12 • STRIKING</div></div>
       </div>
       <div class="video-card" onclick="alert('Video player coming soon!')">
         <div class="video-thumb">
-          <img class="video-thumb-img" src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/IMG_0980_wqsxtn.png" alt="Head Movement"/>
+          <img class="video-thumb-img" src="icons/thumb-a.webp" loading="lazy" decoding="async" alt="Head Movement"/>
           <div class="video-play"><div class="video-play-btn">▶</div></div>
         </div>
         <div class="video-info"><div class="video-title">HEAD MOVEMENT</div><div class="video-meta">4:05 • DEFENSE</div></div>
       </div>
       <div class="video-card" onclick="alert('Video player coming soon!')">
         <div class="video-thumb">
-          <img class="video-thumb-img" src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141264/IMG_0190_mpkuxg.png" alt="Combinations"/>
+          <img class="video-thumb-img" src="icons/thumb-b.webp" loading="lazy" decoding="async" alt="Combinations"/>
           <div class="video-play"><div class="video-play-btn">▶</div></div>
         </div>
         <div class="video-info"><div class="video-title">COMBINATIONS</div><div class="video-meta">5:30 • STRIKING</div></div>
@@ -772,28 +997,53 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
     </div>
   </div>
 
+
   <!-- DIET TAB -->
   <div class="app-tabs" id="tab-diet">
     <div class="tab-header" style="color:var(--green);">BODYGUARD DIET</div>
     <div class="tab-sub">Fuel your body like a weapon. Daily macros and recipes.</div>
-    <div class="macro-row">
-      <div class="macro-card protein"><div class="macro-label">Protein</div><div class="macro-val">180g</div></div>
-      <div class="macro-card carbs"><div class="macro-label">Carbs</div><div class="macro-val">220g</div></div>
-      <div class="macro-card fats"><div class="macro-label">Fats</div><div class="macro-val">65g</div></div>
+    <div class="nx-card nx-today">
+      <div class="nx-ringwrap">
+        <svg viewBox="0 0 120 120" class="nx-ringsvg" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="9"/><circle id="nxRing" cx="60" cy="60" r="52" fill="none" stroke="var(--green)" stroke-width="9" stroke-linecap="round" transform="rotate(-90 60 60)"/></svg>
+        <div class="nx-ringc"><div id="nxLeft">0</div><div id="nxLeftLbl">KCAL LEFT</div></div>
+      </div>
+      <div class="nx-bars">
+        <div class="nx-bar"><div class="nx-bar-h"><span>PROTEIN</span><span id="nxValP"></span></div><div class="nx-bar-t"><div id="nxBarP" class="nx-bar-f p"></div></div></div>
+        <div class="nx-bar"><div class="nx-bar-h"><span>CARBS</span><span id="nxValC"></span></div><div class="nx-bar-t"><div id="nxBarC" class="nx-bar-f c"></div></div></div>
+        <div class="nx-bar"><div class="nx-bar-h"><span>FAT</span><span id="nxValF"></span></div><div class="nx-bar-t"><div id="nxBarF" class="nx-bar-f f"></div></div></div>
+      </div>
     </div>
-    <div class="section-lbl">TODAY'S RECIPES</div>
+    <div class="nx-eatline"><span id="nxEaten"></span><button class="nx-link" onclick="openGoals()">EDIT GOALS</button></div>
+    <button class="nx-scan" onclick="scanMeal()"><span aria-hidden="true">&#128247;</span> SCAN MY MEAL</button>
+    <div class="nx-subrow"><button class="nx-link" onclick="pickMeal()">CHOOSE FROM PHOTOS</button><button class="nx-link" onclick="manualMeal()">ADD MANUALLY</button></div>
+    <input type="file" id="nxFileCam" accept="image/*" capture="environment" hidden onchange="nxFileChosen(this)">
+    <input type="file" id="nxFileLib" accept="image/*" hidden onchange="nxFileChosen(this)">
+    <div class="section-lbl">TODAY'S MEALS</div>
+    <div id="nxMeals"></div>
+    <button class="nx-coachbtn" onclick="coachMe()">ASSESS MY DAY</button>
+    <div class="nx-card" id="nxCoach" style="display:none"></div>
+    <div class="section-lbl">WEIGHT &amp; PROGRESS</div>
+    <div class="nx-card" id="nxWeightBody"></div>
+    <div class="section-lbl">CONNECT YOUR HEALTH APP</div>
+    <div class="nx-card">
+      <div class="nx-hrow"><div><b>Apple Health</b><span>iPhone</span></div><div class="nx-hbtns"><button class="nx-btn sm" onclick="openAppleImportHelp()">IMPORT</button><button class="nx-btn sm ghost" onclick="openShortcutHelp()">AUTO-SYNC</button></div></div>
+      <div class="nx-fine" id="nxHealthMeta"></div>
+      <div class="nx-fine">Health data stays on this device. Meal photos are analyzed by AI and are not stored.</div>
+      <input type="file" id="nxFileHealth" accept=".zip,.xml,application/zip,text/xml,application/xml" hidden onchange="nxHealthFileChosen(this)">
+    </div>
+    <div class="section-lbl">RECIPE IDEAS</div>
     <div class="recipe-card">
-      <img class="recipe-thumb" src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141264/IMG_0190_mpkuxg.png" alt="Warrior Bowl"/>
+      <img class="recipe-thumb" width="56" height="56" loading="lazy" decoding="async" src="icons/rthumb-b.webp" alt="Warrior Bowl"/>
       <div><div class="recipe-name">WARRIOR BOWL</div><div class="recipe-desc">Chicken, quinoa, broccoli • 650 kcal</div></div>
       <div class="recipe-arrow">›</div>
     </div>
     <div class="recipe-card">
-      <img class="recipe-thumb" src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/IMG_0980_wqsxtn.png" alt="Recovery Shake"/>
+      <img class="recipe-thumb" width="56" height="56" loading="lazy" decoding="async" src="icons/rthumb-a.webp" alt="Recovery Shake"/>
       <div><div class="recipe-name">RECOVERY SHAKE</div><div class="recipe-desc">Whey, banana, peanut butter • 400 kcal</div></div>
       <div class="recipe-arrow">›</div>
     </div>
     <div class="recipe-card">
-      <img class="recipe-thumb" src="https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/BYOB_GOLDEN_LOGO_rlznqa.png" alt="Fighter's Oats"/>
+      <img class="recipe-thumb" width="56" height="56" loading="lazy" decoding="async" src="icons/rthumb-c.webp" alt="Fighter's Oats"/>
       <div><div class="recipe-name">FIGHTER'S OATS</div><div class="recipe-desc">Oats, honey, banana, protein • 480 kcal</div></div>
       <div class="recipe-arrow">›</div>
     </div>
@@ -824,7 +1074,7 @@ html,body{height:100dvh;background:var(--darker);font-family:'Barlow Condensed',
     
     <div class="habit-input-row" id="habitInputRow" style="display:none;">
       <input type="text" id="newHabitInput" class="habit-input" placeholder="Add a new habit... e.g. '1 Gal Water'" maxlength="40" onkeypress="if(event.key==='Enter') addHabit()"/>
-      <button class="habit-add-btn" onclick="addHabit()">+</button>
+      <button class="habit-add-btn" aria-label="Add habit" onclick="addHabit()">+</button>
     </div>
     
     <div id="habitLoginPrompt" style="text-align:center;padding:20px;background:rgba(255,255,255,0.05);border-radius:12px;margin-bottom:16px;">
@@ -903,15 +1153,15 @@ let musicSrc='builtin', muted=false, ytPlayer=null, ytReady=false, ytShuffle=tru
 let localTracks=[], localIdx=0, expandedId=null;
 
 const bgMusic=new Audio('https://res.cloudinary.com/dqm5ehvto/video/upload/v1774130933/swrvBIRDSONG_-_TLKRZ_bqydim.mp3');
-bgMusic.loop=true; bgMusic.volume=0.8;
+bgMusic.loop=true; bgMusic.volume=0.8; bgMusic.preload='none';
 const localAudio=new Audio();
 localAudio.addEventListener('ended',()=>{localIdx=(localIdx+1)%localTracks.length;playLocalTrack();});
 
 // YouTube API
-const yt=document.createElement('script');
-yt.src='https://www.youtube.com/iframe_api';
-document.head.appendChild(yt);
+let ytLoading=false;
+function ensureYTApi(){if(ytLoading||ytReady)return;ytLoading=true;const yt=document.createElement('script');yt.src='https://www.youtube.com/iframe_api';yt.onerror=function(){ytLoading=false;};document.head.appendChild(yt);}
 function onYouTubeIframeAPIReady(){ytReady=true;}
+window.addEventListener('load',function(){if('requestIdleCallback' in window)requestIdleCallback(ensureYTApi,{timeout:8000});else setTimeout(ensureYTApi,5000);});
 
 // --- INIT ----------------------------------------------------
 window.addEventListener('DOMContentLoaded',()=>{
@@ -1013,7 +1263,7 @@ function doFlash(type){
 // --- AUDIO ---------------------------------------------------
 function initAudio(){
   if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
-  if(audioCtx.state==='suspended')audioCtx.resume();
+  if(audioCtx.state!=='running')audioCtx.resume();
 }
 function beep(freq=600,dur=0.15,vol=0.4){
   if(!audioCtx)return;
@@ -1178,6 +1428,8 @@ function workoutDone(){
   const doneSetsEl=document.querySelector('.done-stats .done-stat:last-child .done-stat-val');
   if(doneSetsEl)doneSetsEl.textContent=TOTAL_SETS;
   document.getElementById('doneScreen').classList.add('show');
+  try{if(typeof logWorkoutDone==='function')logWorkoutDone(Math.round(totalElapsed/60));}catch(e){}
+  if(typeof isRecording!=='undefined'&&isRecording)setTimeout(()=>{if(isRecording)stopRecording();},4000);
   vib([200,100,200,100,400]);setTimeout(()=>bellSound(3),300);setTimeout(()=>speak('Workout complete. You are your own bodyguard. Great work!'),3200);
 }
 
@@ -1197,6 +1449,7 @@ function toggleTimer(){
     playMusicSrc();
     if(phase==='fight')showMoto();
     if(phase==='getready')speak(String(timeLeft));
+    if(typeof camMode!=='undefined'&&camMode&&!isRecording&&autoRec&&autoRecArmed){if(camStream&&!camBusy)startRecording();else nxToast('The camera is still starting. Tap REC when it is ready.',5000);}
   }
 }
 
@@ -1207,6 +1460,7 @@ function hardReset(){
   document.getElementById('startBtn').textContent='START';document.getElementById('startBtn').className='btn-start s-start';
   document.getElementById('totalTime').textContent='TOTAL: 0:00';
   document.getElementById('doneScreen').classList.remove('show');
+  if(typeof autoRecArmed!=='undefined')autoRecArmed=autoRec;
   buildDots();setDisplay();
 }
 
@@ -1256,6 +1510,1701 @@ function applySettings(){
   toggleTimer();
 }
 
+// --- CAMERA / FILMING ------------------------------------------
+const CAM_Q={
+  '720':{long:1280,short:720,bps:4000000,label:'720p'},
+  '1080':{long:1920,short:1080,bps:7000000,label:'1080p'},
+  '4k':{long:3840,short:2160,bps:24000000,label:'4K'}
+};
+const CAM_ORDER=['720','1080','4k'];
+// Sizes the timer-overlay recording can use. The app picks the highest one this phone can hold at the chosen frame rate.
+const RUNGS={'1080':{long:1920,short:1080,bps:7000000,label:'1080p'},'720':{long:1280,short:720,bps:4000000,label:'720p'},'540':{long:960,short:540,bps:2500000,label:'540p'}};
+const RUNG_ORDER=['1080','720','540'];
+function rungLadder(key){return key==='720'?['720','540']:RUNG_ORDER.slice();}
+const AUDIO_C={echoCancellation:false,noiseSuppression:false,autoGainControl:true};
+const IS_IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let REC_CAP=(IS_IOS?300:800)*1048576;
+const HUD_FONT='"Bebas Neue",Impact,"Arial Narrow",sans-serif';
+function lsGet(k,d){try{const v=localStorage.getItem(k);return v===null?d:v;}catch(e){return d;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+
+let camQ=CAM_Q[lsGet('byob_cam_q','1080')]?lsGet('byob_cam_q','1080'):'1080';
+let camFps=lsGet('byob_cam_fps','30')==='60'?60:30;
+let autoRec=lsGet('byob_cam_auto','1')==='1';
+let autoRecArmed=false;
+let camFacing='user';
+let camMode=false,isRecording=false,camBusy=false,camSession=0,slowStreak=0,stallRearmed=false;
+let camStream=null,micStream=null,micBlocked=false;
+let camInfo={w:0,h:0,fps:0,facing:'user',caps:null};
+let outQ='1080',outW=1080,outH=1920,outFps=30,outLandscape=false;
+let recCanvas=null,recCtx=null,hudCanvas=null,hudCtx=null,hudKey='',hudTopH=0,hudBotY=0,fontsOk=false;
+let loopGen=0,loopOn=false,lastFrameAt=0,camWatch=null;
+let fpsCount=0,fpsStamp=0,fpsLive=0,camLive=0,presented=null,presentedStamp=null;
+let recFrames=0,recStartPerf=0,recTimerInt=null,canvasRecorder=null,recMeta=null,recTrack=null;
+let wakeLock=null,flushInt=null;
+let capMode=null,overlayRec=lsGet('byob_overlay','1')!=='0';
+let nativePreview=false,totalDrawn=0,hudInt=null,overlayForce=false,benchFps=0,overlayRung=null,outRung='1080',rungAnnounced=false;
+
+function camEl(id){return document.getElementById(id);}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+// play() can stay pending forever when a stream has no frames, so never wait on it unbounded.
+async function playSafe(v,ms){try{await Promise.race([v.play(),sleep(ms||3000)]);}catch(e){}}
+function txt(id){const e=document.getElementById(id);return e?e.textContent:'';}
+
+function pickMime(){
+  const h264=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4D401E,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1','video/mp4;codecs=avc1.42E01E'];
+  for(const t of h264){try{if(MediaRecorder.isTypeSupported(t))return {type:t,h264:true};}catch(e){}}
+  for(const t of ['video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']){try{if(MediaRecorder.isTypeSupported(t))return {type:t,h264:false};}catch(e){}}
+  return {type:'',h264:false};
+}
+
+async function blobCodecs(blob){
+  const r={h264:false,aac:false,opus:false,vp9:false};
+  try{
+    const n=blob.size,span=524288;
+    const head=new Uint8Array(await blob.slice(0,Math.min(n,span)).arrayBuffer());
+    const tail=n>span?new Uint8Array(await blob.slice(Math.max(0,n-span)).arrayBuffer()):new Uint8Array(0);
+    const find=w=>{
+      const a=w.charCodeAt(0),b=w.charCodeAt(1),c=w.charCodeAt(2),d=w.charCodeAt(3);
+      for(const buf of [head,tail]){for(let i=0;i<buf.length-3;i++){if(buf[i]===a&&buf[i+1]===b&&buf[i+2]===c&&buf[i+3]===d)return true;}}
+      return false;
+    };
+    r.h264=find('avc1');r.aac=find('mp4a');r.opus=find('Opus');r.vp9=find('vp09')||find('av01');
+  }catch(e){}
+  return r;
+}
+
+// ----- messages / toasts -----
+function camMsgShow(html,actions){
+  const m=camEl('camMsg');if(!m)return;
+  m.innerHTML=html;
+  const t=camEl('camToast');if(t)t.classList.remove('show');
+  (actions||[]).forEach(a=>{const b=document.createElement('button');b.textContent=a[0];b.setAttribute('onclick',a[1]);m.appendChild(b);});
+  m.classList.add('show');
+}
+function camMsgHide(){const m=camEl('camMsg');if(m){m.classList.remove('show','stall');m.innerHTML='';}}
+let toastTimer=null;
+function camToast(t,ms){
+  const e=camEl('camToast');if(!e)return;
+  e.textContent=t;e.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('show'),ms||4500);
+}
+function camErrorHelp(e){
+  const n=(e&&e.name)||'';
+  if(!window.isSecureContext)return ['<b>The camera needs a secure page.</b><br>Open https://byob.swrvonthego.pro directly.',[['CLOSE','closeCamera()']]];
+  if(n==='NotAllowedError'||n==='SecurityError'||n==='PermissionDeniedError'){
+    const framed=window.top!==window.self?'<br>This page is embedded in another page. Open it directly instead.':'';
+    return ['<b>Camera is blocked for this site.</b><br>iPhone Safari: tap the <b>aA</b> or page-settings icon in the address bar, choose <b>Website Settings</b>, set <b>Camera</b> and <b>Microphone</b> to <b>Allow</b>, then tap TRY AGAIN.'+framed,[['TRY AGAIN','startCamera()'],['CLOSE','closeCamera()']]];
+  }
+  if(n==='NotFoundError'||n==='DevicesNotFoundError')return ['<b>No camera found</b> on this device.',[['CLOSE','closeCamera()']]];
+  if(n==='NotReadableError'||n==='TrackStartError')return ['<b>The camera is busy.</b><br>Another app is using it. Close that app and try again.',[['TRY AGAIN','startCamera()'],['CLOSE','closeCamera()']]];
+  return ['<b>Could not start the camera.</b>',[['TRY AGAIN','startCamera()'],['CLOSE','closeCamera()']]];
+}
+
+// ----- wake lock -----
+async function holdAwake(){
+  try{if('wakeLock' in navigator&&!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null;});}}catch(e){}
+}
+function releaseAwake(){try{if(wakeLock)wakeLock.release();}catch(e){}wakeLock=null;}
+
+// ----- camera stream -----
+function gum(c){return navigator.mediaDevices.getUserMedia(c);}
+function videoConstraints(w,h,exact){
+  return {facingMode:{ideal:camFacing},width:{ideal:w},height:{ideal:h},frameRate:exact?{exact:camFps}:{ideal:camFps}};
+}
+// Ask for exactly the chosen frame rate so the camera does not slow itself down in dim light; fall back to "ideal" only if it cannot be locked.
+async function gumLocked(w,h,audio){
+  try{return await gum({video:videoConstraints(w,h,true),audio:audio});}
+  catch(e){
+    if(e&&(e.name==='OverconstrainedError'||e.name==='ConstraintNotSatisfiedError'))return await gum({video:videoConstraints(w,h,false),audio:audio});
+    throw e;
+  }
+}
+function dropStream(s){if(s)s.getTracks().forEach(t=>{try{t.stop();}catch(e){}});}
+
+async function openStream(withAudio){
+  const q=CAM_Q[camQ];
+  const sizes=[[q.long,q.short],[q.short,q.long]];
+  let best=null;
+  for(let i=0;i<sizes.length;i++){
+    if(best&&best.long>=q.long*0.6)break;
+    let s=null;
+    const wantAudio=withAudio&&micOn&&i===0&&!micStream&&!micBlocked;
+    try{
+      s=await gumLocked(sizes[i][0],sizes[i][1],wantAudio?AUDIO_C:false);
+    }catch(e){
+      const n=e&&e.name;
+      if(wantAudio&&n!=='SecurityError'){
+        try{
+          s=await gumLocked(sizes[i][0],sizes[i][1],false);
+          micBlocked=true;
+          camToast(n==='NotAllowedError'||n==='PermissionDeniedError'?'Microphone is blocked, so this will record without sound. Allow it in Website Settings.':'No microphone available, so this will record without sound.',7000);
+        }catch(e2){if(best)break;throw e2;}
+      }else if(n==='NotAllowedError'||n==='SecurityError'||n==='PermissionDeniedError'||n==='NotFoundError'||n==='NotReadableError'){
+        if(best)break;
+        throw e;
+      }else{
+        continue;
+      }
+    }
+    const aud=s.getAudioTracks();
+    if(aud.length&&!micStream)micStream=new MediaStream(aud);
+    if(best&&best.vs.getVideoTracks()[0].readyState!=='live'){best=null;}
+    const vs=new MediaStream(s.getVideoTracks());
+    const st=vs.getVideoTracks()[0].getSettings();
+    const long=Math.max(st.width||0,st.height||0);
+    if(!best||long>best.long){dropStream(best&&best.vs);best={vs,long};}
+    else dropStream(vs);
+  }
+  if(!best){
+    const s=await gum({video:{facingMode:{ideal:camFacing}},audio:false});
+    best={vs:new MediaStream(s.getVideoTracks()),long:0};
+  }
+  return best.vs;
+}
+
+function waitForVideo(v,ms){
+  return new Promise(res=>{
+    const t0=performance.now();
+    (function poll(){
+      if(v.videoWidth>0&&v.readyState>=2)return res(true);
+      if(performance.now()-t0>ms)return res(false);
+      setTimeout(poll,50);
+    })();
+  });
+}
+
+async function attachStream(s){
+  const v=camEl('recordingCamera');
+  const old=camStream;
+  camStream=s;
+  v.muted=true;v.playsInline=true;
+  v.srcObject=s;
+  await playSafe(v,3000);
+  if(old)dropStream(old);
+  const vt=s.getVideoTracks()[0];
+  if(vt)vt.addEventListener('ended',()=>{if(camStream&&camStream.getVideoTracks()[0]===vt)onCamEnded();});
+  const ok=await waitForVideo(v,6000);
+  readInfo();
+  return ok;
+}
+
+function readInfo(){
+  const vt=camStream&&camStream.getVideoTracks()[0];
+  if(!vt)return;
+  const st=vt.getSettings?vt.getSettings():{};
+  let caps=null;try{caps=vt.getCapabilities?vt.getCapabilities():null;}catch(e){}
+  const v=camEl('recordingCamera');
+  camInfo={w:st.width||v.videoWidth||0,h:st.height||v.videoHeight||0,fps:st.frameRate||0,facing:st.facingMode||camFacing,caps:caps};
+}
+
+function ensureFonts(){
+  if(fontsOk||!document.fonts||!document.fonts.load){fontsOk=true;return;}
+  Promise.race([document.fonts.load('40px "Bebas Neue"'),new Promise(r=>setTimeout(r,2500))]).then(()=>{fontsOk=true;hudKey='';});
+}
+
+function initCanvases(){
+  if(recCanvas)return;
+  recCanvas=camEl('recPreview');
+  recCtx=recCanvas.getContext('2d',{alpha:false});
+  hudCanvas=document.createElement('canvas');
+  hudCtx=hudCanvas.getContext('2d');
+}
+
+function computeOutput(force){
+  if((isRecording&&!force)||!recCanvas)return;
+  const v=camEl('recordingCamera');
+  const camLong=Math.max(v.videoWidth||camInfo.w,v.videoHeight||camInfo.h)||CAM_Q[camQ].long;
+  let key=camQ;
+  while(key!=='720'&&CAM_Q[key].long>camLong*1.05)key=CAM_ORDER[CAM_ORDER.indexOf(key)-1];
+  outQ=key;
+  const ladder=rungLadder(key);
+  let rk=overlayRung&&ladder.indexOf(overlayRung)>-1?overlayRung:ladder[0];
+  outRung=rk;
+  const q=RUNGS[rk];
+  if(!isRecording)outLandscape=window.innerWidth>window.innerHeight;
+  const W=outLandscape?q.long:q.short,H=outLandscape?q.short:q.long;
+  const f=Math.round(camInfo.fps||camFps);
+  outFps=Math.max(30,Math.min(camFps,f||camFps));
+  if(recCanvas.width!==W||recCanvas.height!==H){
+    recCanvas.width=W;recCanvas.height=H;
+    hudCanvas.width=W;hudCanvas.height=H;
+    outW=W;outH=H;hudKey='';
+  }
+  recCtx.imageSmoothingEnabled=true;recCtx.imageSmoothingQuality='medium';
+}
+
+// The timer overlay is burned in through a canvas, which is only practical at 30 fps; 60 fps records straight from the camera.
+function overlayAllowed(){return camFps<=30;}
+
+function notifyActual(){
+  if(outQ!==camQ)camToast(CAM_Q[camQ].label+' is not available on this camera. Using '+CAM_Q[outQ].label+'.',6000);
+  else if(camFps===60&&camInfo.fps&&camInfo.fps<50)camToast('60 fps is not available at this resolution. Using '+Math.round(camInfo.fps)+' fps.',6000);
+  else if(camInfo.fps&&camInfo.fps<camFps-2)camToast('The camera could not hold '+camFps+' fps (it is delivering '+Math.round(camInfo.fps)+'). Try a lower frame rate.',6000);
+}
+
+// ----- HUD (burned into the video) -----
+function renderHud(){
+  const set=txt('bigSetNum'),num=txt('timerNum'),phase=txt('phaseLabel'),sub=txt('phaseSub');
+  const key=[set,TOTAL_SETS,num,phase,sub,outW,outH,fontsOk].join('|');
+  if(key===hudKey)return;
+  hudKey=key;
+  const h=hudCtx,W=outW,H=outH,u=Math.min(W,H)/720;
+  h.clearRect(0,0,W,H);
+  hudTopH=Math.ceil(230*u);
+  let g=h.createLinearGradient(0,0,0,230*u);
+  g.addColorStop(0,'rgba(0,0,0,0.7)');g.addColorStop(1,'rgba(0,0,0,0)');
+  h.fillStyle=g;h.fillRect(0,0,W,230*u);
+  const bh=Math.min(H*0.42,560*u);
+  hudBotY=Math.floor(H-bh);
+  g=h.createLinearGradient(0,H-bh,0,H);
+  g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,0.8)');
+  h.fillStyle=g;h.fillRect(0,H-bh,W,bh);
+  h.textBaseline='alphabetic';
+  h.textAlign='left';
+  h.font=(72*u)+'px '+HUD_FONT;h.fillStyle='#ff2d2d';h.fillText('BYOB',40*u,100*u);
+  h.font=(34*u)+'px '+HUD_FONT;h.fillStyle='#f5f0e8';h.fillText('BE YOUR OWN BODYGUARD',40*u,145*u);
+  h.textAlign='right';
+  h.font=(54*u)+'px '+HUD_FONT;h.fillText('SET '+set+' / '+TOTAL_SETS,W-40*u,100*u);
+  let color='#ffffff';
+  try{color=getComputedStyle(camEl('timerNum')).color||color;}catch(e){}
+  h.textAlign='center';
+  let fs=Math.min(H*0.28,360*u);
+  h.font=fs+'px '+HUD_FONT;
+  for(let i=0;i<8&&h.measureText(num).width>W*0.9;i++){fs*=0.88;h.font=fs+'px '+HUD_FONT;}
+  const timerBase=H-90*u;
+  h.shadowColor='rgba(0,0,0,0.8)';h.shadowBlur=24*u;
+  h.fillStyle=color;h.fillText(num,W/2,timerBase);
+  h.shadowBlur=0;
+  h.font=(44*u)+'px '+HUD_FONT;h.fillStyle='#f5f0e8';
+  h.fillText(phase,W/2,timerBase-fs*0.78-16*u);
+  h.font=(36*u)+'px '+HUD_FONT;h.fillStyle='#cfcfcf';
+  h.fillText(sub,W/2,H-40*u);
+}
+
+// ----- frame loop (driven by camera frames) -----
+function drawFrame(v,meta){
+  const vw=v.videoWidth,vh=v.videoHeight;
+  if(!vw||!vh||!recCtx)return;
+  if(!nativePreview){
+  const W=outW,H=outH,ctx=recCtx;
+  const s=Math.max(W/vw,H/vh),dw=vw*s,dh=vh*s;
+  const smooth=Math.abs(s-1)>0.02;
+  if(ctx.imageSmoothingEnabled!==smooth)ctx.imageSmoothingEnabled=smooth;
+  const mirror=camInfo.facing==='user';
+  if(mirror)ctx.setTransform(-1,0,0,1,W,0);
+  ctx.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh);
+  if(mirror)ctx.setTransform(1,0,0,1,0,0);
+  renderHud();
+  ctx.drawImage(hudCanvas,0,0,W,hudTopH,0,0,W,hudTopH);
+  ctx.drawImage(hudCanvas,0,hudBotY,W,H-hudBotY,0,hudBotY,W,H-hudBotY);
+  }
+  const now=performance.now();
+  lastFrameAt=now;fpsCount++;totalDrawn++;
+  if(meta&&typeof meta.presentedFrames==='number')presented=meta.presentedFrames;
+  if(isRecording){recFrames++;if(recMeta&&recMeta.p0==null&&presented!=null)recMeta.p0=presented;}
+  if(now-fpsStamp>=1000){
+    fpsLive=Math.round(fpsCount*1000/(now-fpsStamp));
+    if(presented!=null&&presentedStamp!=null)camLive=Math.round((presented-presentedStamp)*1000/(now-fpsStamp));
+    presentedStamp=presented;
+    if(isRecording&&recMeta&&!recMeta.raw&&!recMeta.choppy){
+      const goal=Math.min(camFps,30);
+      if(fpsLive<goal*0.8){
+        if(++recMeta.slowSecs>=3){
+          recMeta.slowSecs=0;
+          const lower=nextLowerRung();
+          if(lower&&!recMeta.rolling){rollToRung(recMeta,lower);}
+          else if(!recMeta.rolling){recMeta.choppy=true;nxToast('The timer overlay is slowing this phone down even at the smallest size. Finish this clip; the next one will use plain-camera mode.',9000);}
+        }
+      }else recMeta.slowSecs=0;
+    }
+    fpsCount=0;fpsStamp=now;updateStat();
+  }
+}
+
+function startLoop(keepClock){
+  const gen=++loopGen;
+  loopOn=true;
+  if(!keepClock){lastFrameAt=performance.now();fpsStamp=lastFrameAt;fpsCount=0;}
+  const v=camEl('recordingCamera');
+  const hasRvfc='requestVideoFrameCallback' in v;
+  const step=(t,meta)=>{
+    if(gen!==loopGen||!loopOn)return;
+    try{drawFrame(v,meta);}catch(e){console.error('draw error',e);}
+    if(hasRvfc)v.requestVideoFrameCallback(step);else requestAnimationFrame(step);
+  };
+  if(hasRvfc)v.requestVideoFrameCallback(step);else requestAnimationFrame(step);
+  if(!camWatch)camWatch=setInterval(watchdog,500);
+}
+function stopLoop(){loopOn=false;loopGen++;clearInterval(camWatch);camWatch=null;}
+
+function watchdog(){
+  if(!camMode||!camStream||camBusy)return;
+  const v=camEl('recordingCamera');
+  const idle=performance.now()-lastFrameAt;
+  const m=camEl('camMsg');
+  if(idle>1500){
+    if(v.paused)v.play().catch(()=>{});
+    if(!stallRearmed){stallRearmed=true;startLoop(true);}
+    if(idle>6000&&!m.classList.contains('show')){
+      camMsgShow('<b>The camera stopped sending video.</b>',[['RESTART CAMERA','restartCamera()'],['CLOSE','closeCamera()']]);
+      m.classList.add('stall');
+    }
+  }else{
+    stallRearmed=false;
+    if(m.classList.contains('stall'))camMsgHide();
+  }
+}
+
+function updateStat(){
+  const e=camEl('camStat');if(!e)return;
+  e.textContent=(nativePreview||(isRecording&&recMeta&&recMeta.raw)?CAM_Q[outQ].label:RUNGS[outRung].label)+(outLandscape?' LANDSCAPE':' PORTRAIT')+' · '+(nativePreview&&camLive?camLive:fpsLive)+' FPS'+(nativePreview||(isRecording&&recMeta&&recMeta.raw)?' · CAMERA ONLY':'')+(!nativePreview&&camLive&&camLive>fpsLive+2?' (CAM '+camLive+')':'');
+}
+
+// ----- UI sync -----
+function syncChips(){
+  document.querySelectorAll('#camTools .q').forEach(b=>{
+    const k=b.getAttribute('data-q');
+    b.classList.toggle('on',k===camQ);
+    const c=camInfo.caps;let dim=false;
+    if(c&&c.width&&c.height){const mx=Math.max(c.width.max||0,c.height.max||0);if(mx&&mx<CAM_Q[k].long*0.95)dim=true;}
+    b.classList.toggle('dim',dim);
+  });
+  document.querySelectorAll('#camTools .f').forEach(b=>{
+    const f=parseInt(b.getAttribute('data-f'),10);
+    b.classList.toggle('on',f===camFps);
+    const c=camInfo.caps;let dim=false;
+    if(c&&c.frameRate&&c.frameRate.max&&f>c.frameRate.max+1)dim=true;
+    b.classList.toggle('dim',dim);
+  });
+  const a=camEl('chipAuto');if(a){a.classList.toggle('on',autoRec);a.textContent=autoRec?'AUTO-REC ON':'AUTO-REC OFF';}
+  const mc=camEl('chipMic');if(mc){mc.classList.toggle('on',micOn&&!(micBlocked&&!micStream));mc.classList.toggle('dim',micBlocked&&!micStream);mc.textContent=(micBlocked&&!micStream)?'MIC BLOCKED':(micOn?'MIC ON':'MIC OFF');}
+  refreshPreviewMode();
+  const o=camEl('chipOverlay');if(o){const al=overlayAllowed();o.classList.toggle('on',overlayRec&&al);o.classList.toggle('dim',!al);o.textContent=!overlayRec?'OVERLAY OFF':(al?(capMode&&capMode!=='raw'&&overlayRung&&overlayRung!==rungLadder(outQ)[0]?'OVERLAY ON · '+RUNGS[overlayRung].label:'OVERLAY ON'):'OVERLAY OFF (60 FPS)');}
+}
+function syncUi(){
+  const rb=camEl('btnRecord');
+  if(rb){rb.innerHTML=isRecording?'&#9632; STOP':'&#9679; REC';rb.classList.toggle('live',isRecording);}
+  const bd=camEl('recBadge');
+  if(bd){bd.innerHTML=isRecording?'&#9679; FILMING':'PREVIEW';bd.classList.toggle('pre',!isRecording);}
+  const cb=camEl('btnRecMode');
+  if(cb){cb.classList.toggle('active',camMode);cb.innerHTML=camMode?'&#10005; CLOSE':'&#127909; CAMERA';}
+  document.body.classList.toggle('rec-live',isRecording);
+  syncChips();
+}
+
+// ----- open / close -----
+function toggleCamera(){if(camMode)closeCamera();else startCamera();}
+
+async function startCamera(){
+  if(camBusy)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){
+    camMode=true;enterLayout();
+    camMsgShow('<b>This browser cannot record video.</b><br>Open the app in Safari (iPhone) or Chrome.',[['CLOSE','closeCamera()']]);
+    return;
+  }
+  camBusy=true;
+  const sess=++camSession;
+  camMsgHide();
+  camMode=true;enterLayout();
+  initCanvases();ensureFonts();
+  camToast('Starting camera…',2500);
+  try{
+    const s=await openStream(true);
+    if(sess!==camSession){dropStream(s);dropStream(micStream);micStream=null;return;}
+    const ok=await attachStream(s);
+    if(sess!==camSession){dropStream(s);camStream=null;return;}
+    if(!ok){
+      camMsgShow('<b>The camera is not sending video.</b><br>Close other camera apps and try again.',[['TRY AGAIN','restartCamera()'],['CLOSE','closeCamera()']]);
+    }else{
+      computeOutput();
+      refreshPreviewMode();
+      startLoop();
+      holdAwake();
+      autoRecArmed=autoRec;
+      notifyActual();
+      setupMix();
+      probePromise=probeCapture(sess);
+      if(typeof running!=='undefined'&&running&&autoRec&&autoRecArmed)probePromise.then(()=>{if(sess===camSession&&camMode&&camStream&&!isRecording&&autoRecArmed)startRecording();});
+    }
+  }catch(e){
+    if(sess!==camSession)return;
+    console.error('Camera error',e);
+    const h=camErrorHelp(e);
+    camMsgShow(h[0],h[1]);
+  }
+  camBusy=false;
+  syncUi();
+}
+
+async function restartCamera(){
+  if(camBusy)return;
+  if(!camMode)return;
+  camBusy=true;camMsgHide();
+  const sess=camSession;
+  try{
+    const s=await openStream(false);
+    if(sess!==camSession){dropStream(s);return;}
+    const ok=await attachStream(s);
+    if(sess!==camSession){dropStream(s);camStream=null;return;}
+    if(!ok)camMsgShow('<b>The camera is not sending video.</b>',[['TRY AGAIN','restartCamera()'],['CLOSE','closeCamera()']]);
+    else{computeOutput();refreshPreviewMode();startLoop();holdAwake();notifyActual();probePromise=probeCapture(sess);}
+  }catch(e){
+    if(sess!==camSession)return;
+    const h=camErrorHelp(e);camMsgShow(h[0],h[1]);
+  }
+  camBusy=false;syncUi();
+}
+
+function closeCamera(){
+  camSession++;camBusy=false;capMode=null;overlayRung=null;rungAnnounced=false;overlayForce=false;setNativePreview(false);teardownMix();
+  if(isRecording)stopRecording();
+  stopLoop();
+  dropStream(camStream);camStream=null;
+  const mic=micStream;micStream=null;micBlocked=false;
+  setTimeout(()=>dropStream(mic),800);
+  const v=camEl('recordingCamera');if(v)v.srcObject=null;
+  camMode=false;
+  leaveLayout();
+  releaseAwake();camMsgHide();
+  syncUi();
+}
+
+function enterLayout(){
+  document.querySelector('.timer-layout').classList.add('recording-mode');
+  document.body.classList.add('rec-on');
+}
+function leaveLayout(){
+  document.querySelector('.timer-layout').classList.remove('recording-mode');
+  document.body.classList.remove('rec-on','rec-live');
+}
+
+function onCamEnded(){
+  if(!camMode||!camStream)return;
+  const vt=camStream.getVideoTracks()[0];
+  if(vt&&vt.readyState!=='ended')return;
+  if(isRecording)stopRecording();
+  camStream=null;
+  camMsgShow('<b>The camera was interrupted.</b><br>Your clip so far has been saved.',[['RESTART CAMERA','restartCamera()'],['CLOSE','closeCamera()']]);
+}
+
+let bgStopped=false;
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'&&isRecording){bgStopped=true;stopRecording();return;}
+  if(document.visibilityState==='visible'&&bgStopped){bgStopped=false;nxToast('Recording stopped when the app went to the background. Your clip is ready to save.',7000);}
+  try{if(mixer&&mixer.ctx.state!=='running')mixer.ctx.resume();}catch(e){}
+  if(document.visibilityState!=='visible'||!camMode)return;
+  const v=camEl('recordingCamera');
+  if(v&&v.srcObject)v.play().catch(()=>{});
+  holdAwake();
+  if(camStream){const vt=camStream.getVideoTracks()[0];if(vt&&vt.readyState==='ended')onCamEnded();else startLoop();}
+});
+window.addEventListener('resize',()=>{if(camMode&&camStream&&!isRecording)computeOutput();});
+
+async function flipCamera(){
+  if(!camMode||camBusy||!camStream)return;
+  if(isRecording){camToast('Stop recording to switch cameras.');return;}
+  camBusy=true;
+  const sess=camSession;
+  const prev=camFacing;
+  camFacing=prev==='user'?'environment':'user';
+  try{
+    const s=await openStream(false);
+    if(sess!==camSession){dropStream(s);return;}
+    await attachStream(s);
+    if(sess!==camSession){dropStream(s);camStream=null;return;}
+    camMsgHide();
+    readInfo();
+    computeOutput();
+    refreshPreviewMode();
+    startLoop();
+  }catch(e){if(sess!==camSession)return;camFacing=prev;camToast('Could not switch cameras.');}
+  camBusy=false;syncUi();
+}
+async function setQuality(k){
+  if(isRecording||camBusy||!CAM_Q[k])return;
+  camQ=k;lsSet('byob_cam_q',k);syncChips();
+  if(camMode&&camStream)await restartCamera();
+}
+async function setFps(n){
+  if(isRecording||camBusy)return;
+  camFps=n===60?60:30;lsSet('byob_cam_fps',String(camFps));syncChips();
+  if(camMode&&camStream)await restartCamera();
+}
+function toggleAutoRec(){autoRec=!autoRec;autoRecArmed=autoRec;lsSet('byob_cam_auto',autoRec?'1':'0');syncChips();}
+
+// ----- native preview: when the recording will be plain camera, show the camera's own video (smooth, no canvas) -----
+function updateHudDom(){
+  const set=camEl('hudSet'),num=camEl('hudNum'),ph=camEl('hudPhase');
+  if(!set||!num||!ph)return;
+  set.textContent='SET '+txt('bigSetNum')+' / '+TOTAL_SETS;
+  num.textContent=txt('timerNum');ph.textContent=txt('phaseLabel');
+  try{num.style.color=getComputedStyle(camEl('timerNum')).color;}catch(e){}
+}
+function setNativePreview(on){
+  const cv=document.querySelector('.cam-view');
+  if(cv){cv.classList.toggle('native',on);cv.classList.toggle('mirror',on&&camInfo.facing==='user');}
+  if(on===nativePreview)return;
+  nativePreview=on;
+  clearInterval(hudInt);hudInt=null;
+  if(on){updateHudDom();hudInt=setInterval(updateHudDom,250);}
+  updateStat();
+}
+function refreshPreviewMode(){
+  const raw=!overlayRec||capMode==='raw'||!overlayAllowed();
+  setNativePreview(!!(raw&&camMode&&camStream));
+}
+
+// ----- capture self-test: confirm the overlay pipeline really produces frames in this browser -----
+async function captureWorks(mode){
+  let s=null;
+  try{s=mode==='auto'?recCanvas.captureStream():recCanvas.captureStream(Math.max(60,outFps*2));}catch(e){return false;}
+  const v=document.createElement('video');
+  v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');
+  v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;';
+  document.body.appendChild(v);
+  let alive=false;
+  try{
+    v.srcObject=s;
+    await playSafe(v,1500);
+    const t0=performance.now();
+    while(performance.now()-t0<2500){
+      await sleep(100);
+      if(v.videoWidth>0&&v.readyState>=2){alive=true;break;}
+    }
+  }catch(e){}
+  try{v.srcObject=null;v.remove();s.getTracks().forEach(t=>t.stop());}catch(e){}
+  return alive;
+}
+// Run a real recorder for a few seconds and see whether the overlay still draws at the chosen frame rate on this phone.
+async function overlayHoldsRate(mode){
+  const goal=Math.min(camFps,30);
+  let st=null,rec=null;
+  try{st=mode==='rate'?recCanvas.captureStream(Math.max(60,outFps*2)):recCanvas.captureStream();}catch(e){return true;}
+  try{
+    const mt=pickMime().type;
+    rec=mt?new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:RUNGS[outRung].bps}):new MediaRecorder(st);
+    rec.ondataavailable=()=>{};
+    rec.start(1000);
+  }catch(e){try{st.getTracks().forEach(t=>t.stop());}catch(_){}return true;}
+  await sleep(600);
+  const f0=totalDrawn,t0=performance.now();
+  await sleep(1700);
+  const fps=(totalDrawn-f0)*1000/(performance.now()-t0);
+  try{rec.stop();}catch(e){}
+  try{st.getTracks().forEach(t=>t.stop());}catch(e){}
+  benchFps=Math.round(fps);
+  return fps>=goal*0.88;
+}
+function announceRung(rk,top){
+  if(rungAnnounced)return;
+  if(camQ==='4k'){rungAnnounced=true;nxToast('The timer overlay is recorded at up to '+RUNGS[rk].label+'. Switch OVERLAY off for full 4K without the timer.',8000);return;}
+  if(rk!==top){rungAnnounced=true;nxToast('To hold '+Math.min(camFps,30)+' fps with the timer on, this phone records the overlay at '+RUNGS[rk].label+'.',8000);}
+}
+async function probeCapture(sess){
+  if(!recCanvas)return;
+  capMode=null;overlayRung=null;
+  computeOutput(true);
+  refreshPreviewMode();
+  if(!overlayRec||!overlayAllowed())return;
+  const ladder=rungLadder(outQ);
+  const skipBench=overlayForce||lsGet('byob_bench','1')==='0';
+  let flowed=false;
+  for(const m of ['auto','rate']){
+    if(sess!==camSession||!camMode||!camStream||isRecording)return;
+    overlayRung=ladder[0];computeOutput(true);
+    if(!(await captureWorks(m)))continue;
+    flowed=true;
+    if(sess!==camSession)return;
+    if(skipBench){capMode=m;refreshPreviewMode();syncChips();return;}
+    let best=null;
+    for(const rk of ladder){
+      if(sess!==camSession||isRecording)return;
+      overlayRung=rk;computeOutput(true);
+      if(await overlayHoldsRate(m)){
+        if(sess!==camSession)return;
+        capMode=m;announceRung(rk,ladder[0]);refreshPreviewMode();syncChips();return;
+      }
+      if(!best||benchFps>best.fps)best={rk:rk,fps:benchFps};
+    }
+    // No size passed the strict test. If the best one is still close, keep the overlay at that size instead of giving it up.
+    if(best&&best.fps>=Math.min(camFps,30)*0.7){
+      overlayRung=best.rk;computeOutput(true);
+      capMode=m;rungAnnounced=true;
+      nxToast('This phone reaches about '+best.fps+' fps with the timer overlay at '+RUNGS[best.rk].label+'. Recording at that size; if it struggles the app will step down further.',9000);
+      refreshPreviewMode();syncChips();return;
+    }
+    break;
+  }
+  if(sess!==camSession)return;
+  overlayRung=null;computeOutput(true);
+  capMode='raw';
+  refreshPreviewMode();syncChips();
+  if(overlayRec)nxToast(flowed?'This phone cannot record the timer overlay smoothly at any size, so recordings use the plain camera. Tap OVERLAY to force it on.':'This browser cannot record the timer overlay. Recording the plain camera instead.',9000);
+}
+function toggleOverlay(){
+  if(isRecording)return;
+  overlayRec=!overlayRec;lsSet('byob_overlay',overlayRec?'1':'0');
+  overlayForce=overlayRec;
+  if(overlayRec&&camMode&&camStream){capMode=null;probeCapture(camSession);}else refreshPreviewMode();
+  syncChips();
+}
+
+// ----- AUDIO MIX: everything the app plays + the microphone go into the recording -----
+let mixer=null,micSrcNode=null,micOn=lsGet('byob_mic','1')!=='0',levelInt=null;
+function setAudioSession(type){try{if(navigator.audioSession)navigator.audioSession.type=type;}catch(e){}}
+
+// One shared bus: the app's own sounds (bells, beeps, punches) already connect to audioCtx.destination,
+// so that name now points at a master gain that feeds both the speaker and the recording.
+function ensureMixer(){
+  if(mixer)return mixer;
+  try{
+    initAudio();
+    const ctx=audioCtx;
+    if(!ctx||!ctx.createMediaStreamDestination)return null;
+    const real=ctx.destination;
+    const master=ctx.createGain();
+    const dest=ctx.createMediaStreamDestination();
+    const micGain=ctx.createGain();micGain.gain.value=micOn?1:0;
+    const an=ctx.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=0.5;
+    master.connect(real);master.connect(dest);master.connect(an);
+    micGain.connect(dest);micGain.connect(an);
+    Object.defineProperty(ctx,'destination',{value:master,configurable:true});
+    mixer={ctx:ctx,real:real,master:master,dest:dest,micGain:micGain,an:an};
+    // iOS can interrupt the audio engine (calls, Siri, alarms); bring it back as soon as we can.
+    ctx.onstatechange=()=>{if(ctx.state!=='running'&&ctx.state!=='closed'){try{ctx.resume().catch(()=>{});}catch(e){}}};
+    document.addEventListener('pointerdown',()=>{try{if(ctx.state!=='running')ctx.resume().catch(()=>{});}catch(e){}},{passive:true});
+    return mixer;
+  }catch(e){console.error('audio mixer unavailable',e);mixer=null;return null;}
+}
+function connectMic(){
+  if(!mixer)return;
+  try{
+    if(micSrcNode){micSrcNode.disconnect();micSrcNode=null;}
+    if(micStream&&micStream.getAudioTracks().length){micSrcNode=mixer.ctx.createMediaStreamSource(micStream);micSrcNode.connect(mixer.micGain);}
+  }catch(e){}
+}
+// Route an <audio> element through the bus. Volume/mute are driven by a gain node so ducking and the mute button
+// behave the same in every browser (iOS ignores element.volume).
+function tapElement(el){
+  if(!mixer||!el||el.__tapped)return;
+  try{
+    const ctx=mixer.ctx;
+    const src=ctx.createMediaElementSource(el);
+    const gain=ctx.createGain();
+    let vol=el.volume,mutedFlag=el.muted;
+    gain.gain.value=mutedFlag?0:vol;
+    const pv=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'volume');
+    const pm=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'muted');
+    try{pv.set.call(el,1);pm.set.call(el,false);}catch(e){}
+    Object.defineProperty(el,'volume',{configurable:true,get(){return vol;},set(v){vol=Math.max(0,Math.min(1,+v||0));gain.gain.value=mutedFlag?0:vol;}});
+    Object.defineProperty(el,'muted',{configurable:true,get(){return mutedFlag;},set(m){mutedFlag=!!m;gain.gain.value=mutedFlag?0:vol;}});
+    src.connect(gain);gain.connect(mixer.master);
+    el.__tapped=true;el.__gain=gain;el.__srcNode=src;
+  }catch(e){console.error('could not capture audio element',e);}
+}
+function untapElement(el){try{if(el&&el.__tapped){el.__gain.disconnect();el.__srcNode.disconnect();}}catch(e){}}
+// Cross-origin audio only works through Web Audio when the server allows CORS; otherwise it would go silent.
+// So check first and leave the element untouched if it is not allowed (the microphone still hears it).
+async function tapSafely(el){
+  if(!mixer||!el||el.__tapped||el.__tapTried)return;
+  const url=el.currentSrc||el.src;
+  if(!url)return;
+  el.__tapTried=true;
+  let local=false;
+  try{local=/^(blob:|data:)/.test(url)||new URL(url,location.href).origin===location.origin;}catch(e){}
+  if(!local){
+    try{
+      const ctl=new AbortController();
+      const r=await fetch(url,{mode:'cors',signal:ctl.signal,cache:'no-store'});
+      ctl.abort();
+      if(!(r.ok||r.status===206)){el.__tapTried=false;return;}
+    }catch(e){el.__tapTried=false;return;}
+    if(el.crossOrigin!=='anonymous'){
+      const wasPlaying=!el.paused,t=el.currentTime;
+      el.crossOrigin='anonymous';el.src=url;el.load();
+      el.addEventListener('loadedmetadata',()=>{try{el.currentTime=t;}catch(e){}if(wasPlaying)el.play().catch(()=>{});},{once:true});
+    }
+  }
+  tapElement(el);
+}
+function startMeter(){
+  clearInterval(levelInt);
+  if(!mixer)return;
+  const an=mixer.an,buf=new Uint8Array(an.fftSize),bar=camEl('audLvl');
+  levelInt=setInterval(()=>{
+    try{
+      an.getByteTimeDomainData(buf);
+      let sum=0;for(let i=0;i<buf.length;i++){const v=(buf[i]-128)/128;sum+=v*v;}
+      if(bar)bar.style.width=Math.min(100,Math.sqrt(sum/buf.length)*320)+'%';
+    }catch(e){}
+  },100);
+}
+function stopMeter(){clearInterval(levelInt);levelInt=null;const b=camEl('audLvl');if(b)b.style.width='0%';}
+function embedHint(){
+  if(camMode&&['youtube','apple','spotify'].indexOf(musicSrc)>-1)nxToast('Audio from YouTube, Apple Music and Spotify cannot be captured directly by a web page. It is recorded through the microphone from your speaker, so keep MIC ON and play it out loud, not on headphones.',10000);
+}
+function setupMix(){
+  const m=ensureMixer();
+  if(!m){camToast('Could not set up app audio capture. The microphone is still recorded.',6000);return;}
+  try{if(m.ctx.state!=='running')m.ctx.resume();}catch(e){}
+  setAudioSession('play-and-record');
+  connectMic();
+  tapElement(localAudio);
+  tapSafely(bgMusic);
+  if(typeof drillAudio!=='undefined'&&drillAudio)tapSafely(drillAudio);
+  startMeter();
+  syncChips();
+  embedHint();
+}
+function teardownMix(){
+  stopMeter();
+  try{if(micSrcNode){micSrcNode.disconnect();micSrcNode=null;}}catch(e){}
+  setAudioSession('auto');
+}
+async function acquireMic(){
+  try{
+    const s=await gum({audio:AUDIO_C});
+    micStream=new MediaStream(s.getAudioTracks());
+    connectMic();
+  }catch(e){micBlocked=true;nxToast('The microphone is blocked. Allow it in Website Settings, then reopen the camera.',6000);}
+  syncChips();
+}
+function toggleMic(){
+  if(micBlocked&&!micStream){nxToast('The microphone is blocked. Allow it in Website Settings, then reopen the camera.',6000);return;}
+  micOn=!micOn;lsSet('byob_mic',micOn?'1':'0');
+  if(mixer)mixer.micGain.gain.value=micOn?1:0;
+  if(micOn&&!micStream&&camMode)acquireMic();
+  syncChips();
+}
+
+// ----- recording -----
+function toggleRecording(){
+  if(!camMode||!camStream){camToast('The camera is not ready yet.');return;}
+  if(isRecording)stopRecording();else startRecording();
+}
+
+function updateRecClock(){
+  const el=Math.floor((performance.now()-recStartPerf)/1000);
+  const m=Math.floor(el/60),s=el%60;
+  const e=camEl('recTimeOverlay');if(e)e.textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s+(recMeta&&!recMeta.done?' \u00B7 '+(recMeta.total/1048576).toFixed(1)+' MB':'');
+}
+
+let probePromise=null,startingRec=false;
+async function ensureAudioRunning(){
+  if(!mixer||mixer.ctx.state==='running')return;
+  try{await Promise.race([mixer.ctx.resume(),sleep(600)]);}catch(e){}
+}
+async function startRecording(){
+  if(isRecording||startingRec)return false;
+  startingRec=true;
+  try{
+    if(!camStream||camBusy){camToast('The camera is still starting. Try again in a moment.');return false;}
+    // Never start recording while the self-test is still loading the phone: that is what makes frames drop at record start.
+    if(probePromise&&capMode===null&&overlayRec&&overlayAllowed()){
+      camToast('Checking this phone before recording…',3000);
+      await Promise.race([probePromise,sleep(12000)]);
+      if(isRecording||!camStream)return false;
+    }
+    await ensureAudioRunning();
+    return startRecordingNow();
+  }finally{startingRec=false;}
+}
+
+function startRecordingNow(){
+  if(isRecording)return false;
+  if(!camStream||camBusy){camToast('The camera is still starting. Try again in a moment.');return false;}
+  const v=camEl('recordingCamera');
+  if(!v.videoWidth){camToast('The camera is not ready yet.');return false;}
+  computeOutput();
+  const q=CAM_Q[outQ];
+  const rungNow=outRung;
+  const rawReason=!overlayRec?'off':(capMode==='raw'?'unsupported':(!overlayAllowed()?'quality':''));
+  const raw=rawReason!=='';
+  const makeOut=()=>{
+    let o=null;recTrack=null;
+    if(raw){
+      o=new MediaStream(camStream.getVideoTracks());
+    }else{
+      // Sample faster than the camera so every camera frame is captured once; a canvas only emits when it changed.
+      o=capMode==='rate'?recCanvas.captureStream(Math.max(60,outFps*2)):recCanvas.captureStream();
+      recTrack=o.getVideoTracks()[0]||null;
+    }
+    try{
+      const at=(mixer&&mixer.dest&&mixer.ctx.state==='running')?(mixer.dest.stream.getAudioTracks()[0]||null):null;
+      if(at)o.addTrack(at);
+      else if(micStream)micStream.getAudioTracks().filter(t=>t.readyState==='live').forEach(t=>o.addTrack(t));
+    }catch(e){}
+    return o;
+  };
+  let out=null;
+  try{out=makeOut();}catch(e){camToast('Recording is not supported in this browser.');return false;}
+  const pick=pickMime();
+  const bps0=raw?Math.round(q.bps*(outFps>45?1.5:1)):RUNGS[rungNow].bps;
+  const label=raw?(camInfo.w+'x'+camInfo.h+(camInfo.fps?' @'+Math.round(camInfo.fps):'')):RUNGS[rungNow].label;
+  const meta={q:outQ,label:label,raw:raw,rawReason:rawReason,choppy:false,slowSecs:0,fps:outFps,landscape:outLandscape,dur:0,frames:0,mime:'',chunks:[],bytes:0,total:0,parts:[],rolling:false,p0:null,p1:null,done:false,forceT:null,state:'recording',segT0:0,stopPerf:0,nextRung:null,bps:bps0,vtrack:recTrack};
+  recMeta=meta;
+  meta.remake=()=>{try{if(meta.vtrack)meta.vtrack.stop();}catch(e){}out=makeOut();meta.vtrack=recTrack;};
+  // One recorder per "part": when memory gets tight the current part is saved and a new recorder continues on the same stream.
+  meta.build=()=>{
+    let r=null;const m=pick.type;
+    try{r=m?new MediaRecorder(out,{mimeType:m,videoBitsPerSecond:meta.bps,audioBitsPerSecond:128000}):new MediaRecorder(out);}
+    catch(e){try{r=new MediaRecorder(out);}catch(e2){return null;}}
+    meta.mime=r.mimeType||m||'video/webm';
+    meta.chunks=[];meta.bytes=0;meta.segT0=performance.now();
+    r.ondataavailable=e=>{
+      if(!(e.data&&e.data.size))return;
+      meta.chunks.push(e.data);meta.bytes+=e.data.size;meta.total+=e.data.size;
+      if(meta.bytes>REC_CAP&&isRecording&&recMeta===meta&&!meta.rolling)rollSegment(meta);
+    };
+    r.onstop=()=>onRecorderStop(meta);
+    r.onerror=()=>{camToast('Recording error. Stopping.');try{stopRecording();}catch(e){}};
+    return r;
+  };
+  const rec=meta.build();
+  if(!rec){camToast('Recording is not supported in this browser.');recMeta=null;return false;}
+  recFrames=0;recStartPerf=performance.now();
+  try{rec.start(1000);}catch(e){camToast('Could not start recording.');recMeta=null;return false;}
+  canvasRecorder=rec;
+  isRecording=true;autoRecArmed=false;
+  if(raw)camToast(rawReason==='off'?'Overlay is off: recording the plain camera. The on-screen timer is not saved in the video.':rawReason==='quality'?'Recording straight from the camera so '+CAM_Q[outQ].label+(camFps>30?' at '+camFps+' fps':'')+' stays smooth. The on-screen timer is not saved in the video (the timer overlay works at 30 fps).':'Recording the plain camera (no timer overlay) on this device.',6000);
+  clearInterval(recTimerInt);recTimerInt=setInterval(updateRecClock,250);updateRecClock();
+  syncUi();
+  return true;
+}
+
+function nextLowerRung(){
+  const i=RUNG_ORDER.indexOf(outRung);
+  return i>=0&&i<RUNG_ORDER.length-1?RUNG_ORDER[i+1]:null;
+}
+// The phone cannot hold the frame rate at this size: save this part and continue at the next size down.
+function rollToRung(meta,rk){
+  const rec=canvasRecorder;
+  if(!rec||meta.rolling)return false;
+  meta.rolling=true;meta.nextRung=rk;
+  nxToast('Dropping the timer overlay to '+RUNGS[rk].label+' to hold your frame rate. Saving this part and continuing.',7000);
+  try{rec.stop();}catch(e){meta.rolling=false;meta.nextRung=null;return false;}
+  return true;
+}
+function rollSegment(meta){
+  const rec=canvasRecorder;
+  if(!rec||meta.rolling)return;
+  meta.rolling=true;
+  nxToast('Saving part '+(meta.parts.length+1)+' to protect your phone\'s memory. Recording continues.',5000);
+  try{rec.stop();}catch(e){meta.rolling=false;}
+}
+function onRecorderStop(meta){
+  const vtrack=meta.vtrack;
+  if(meta.rolling&&isRecording&&recMeta===meta){
+    meta.rolling=false;
+    const part={chunks:meta.chunks,mime:meta.mime,t0:meta.segT0,t1:performance.now()};
+    if(meta.nextRung){
+      overlayRung=meta.nextRung;meta.nextRung=null;
+      try{computeOutput(true);}catch(e){}
+      meta.label=RUNGS[outRung].label;meta.bps=RUNGS[outRung].bps;
+      try{meta.remake();}catch(e){}
+    }
+    const next=meta.build();
+    let started=false;
+    if(next){try{next.start(1000);canvasRecorder=next;started=true;}catch(e){}}
+    storePart(meta,part);
+    if(!started){
+      isRecording=false;clearInterval(recTimerInt);canvasRecorder=null;
+      meta.dur=(performance.now()-recStartPerf)/1000;meta.frames=recFrames;meta.p1=presented;meta.state='stopped';meta.stopPerf=performance.now();
+      try{if(vtrack)vtrack.stop();}catch(e){}
+      syncUi();nxToast('Could not continue recording. Your video so far is saved.',7000);
+      finishRecording(meta);
+    }
+    return;
+  }
+  try{if(vtrack)vtrack.stop();}catch(e){}
+  if(meta.state==='recording'){
+    // the browser ended the recording by itself
+    isRecording=false;clearInterval(recTimerInt);canvasRecorder=null;
+    meta.dur=(performance.now()-recStartPerf)/1000;meta.frames=recFrames;meta.p1=presented;meta.state='stopped';meta.stopPerf=performance.now();
+    syncUi();nxToast('The recording stopped unexpectedly. Saving what was captured.',6000);
+  }
+  finishRecording(meta);
+}
+function fmtDur(sec){const m=Math.floor(sec/60),s=Math.floor(sec%60);return m+':'+(s<10?'0':'')+s;}
+async function storePart(meta,part){
+  try{
+    const blob=new Blob(part.chunks,{type:(part.mime||'video/mp4').split(';')[0]});
+    if(!blob.size)return;
+    const idx=meta.parts.length+1;
+    const rec={id:'v'+Date.now().toString(36)+'p'+idx,t:Date.now(),name:recFileName(blob).replace(/\.(mp4|webm)$/,'-part'+idx+'.$1'),blob:blob,
+      summary:meta.label+' · part '+idx+' · '+fmtDur((part.t1-part.t0)/1000)+' · '+(blob.size/1048576).toFixed(1)+' MB',ok:blob.type.indexOf('mp4')>-1,note:'Part '+idx+' of a longer recording. Other parts are in MY VIDEOS.',partIds:[]};
+    meta.parts.push(rec);
+    await vidSave(rec);
+  }catch(e){console.error('could not store part',e);}
+}
+
+function stopRecording(){
+  if(!isRecording)return;
+  isRecording=false;
+  clearInterval(recTimerInt);
+  const meta=recMeta;
+  if(meta){meta.dur=(performance.now()-recStartPerf)/1000;meta.frames=recFrames;meta.p1=presented;meta.state='stopping';meta.stopPerf=performance.now();}
+  const rec=canvasRecorder;canvasRecorder=null;
+  try{if(rec&&rec.state!=='inactive')rec.stop();}catch(e){}
+  // Some browsers never fire stop; finish with whatever data arrived.
+  if(meta)meta.forceT=setTimeout(()=>{
+    if(meta.done)return;
+    try{if(rec&&rec.requestData&&rec.state!=='inactive')rec.requestData();}catch(e){}
+    setTimeout(()=>finishRecording(meta),700);
+  },12000);
+  syncUi();
+}
+
+async function finishRecording(meta){
+  if(meta.done)return;
+  meta.done=true;clearTimeout(meta.forceT);
+  try{if(camMode&&camStream&&!isRecording)computeOutput();}catch(e){}
+  const bytes=meta.chunks.reduce((a,c)=>a+c.size,0);
+  const diag='mime='+meta.mime+' chunks='+meta.chunks.length+' bytes='+bytes+' parts='+meta.parts.length+' frames='+meta.frames+' dur='+meta.dur.toFixed(1)+' raw='+meta.raw;
+  try{
+    if(!bytes){
+      if(meta.parts.length){const last=meta.parts[meta.parts.length-1];last.partIds=meta.parts.map(p=>p.id);openRecording(last.id,last);return;}
+      if(!meta.raw){overlayRec=false;lsSet('byob_overlay','0');syncChips();}
+      showRecFailure(meta,diag,true);
+      return;
+    }
+    const blob=new Blob(meta.chunks,{type:meta.mime.split(';')[0]||'video/mp4'});
+    const codecs=await blobCodecs(blob);
+    const isMp4=blob.type.indexOf('mp4')>-1;
+    const avg=meta.dur>0?meta.frames/meta.dur:0;
+    const ok=isMp4&&codecs.h264&&!codecs.vp9&&!(codecs.opus&&!codecs.aac);
+    const segDur=meta.stopPerf&&meta.segT0?Math.max(0.1,(meta.stopPerf-meta.segT0)/1000):meta.dur;
+    let note='';
+    const tiny=!meta.parts.length&&meta.dur>=3&&blob.size/meta.dur<15000;
+    if(tiny&&!meta.raw){overlayRec=false;lsSet('byob_overlay','0');syncChips();note='This clip looks frozen or nearly empty, so the next recording will use the plain camera without the timer overlay (turn OVERLAY back on with its chip). ';}
+    if(!meta.raw){
+      const camAvg=(meta.p0!=null&&meta.p1!=null&&meta.dur>0)?(meta.p1-meta.p0)/meta.dur:(camInfo.fps||avg);
+      const target=Math.min(camFps,30);
+      if(meta.dur>=3&&camAvg<target*0.8){
+        note+='The camera itself only delivered about '+Math.round(camAvg)+' fps. Try a lower frame rate setting. ';
+      }else if(meta.dur>=3&&(avg<target*0.8||meta.choppy)){
+        overlayRec=false;lsSet('byob_overlay','0');syncChips();
+        note+='The timer overlay made this phone drop to about '+Math.round(avg)+' fps, so the next recordings use plain-camera mode (smooth, no overlay). Turn OVERLAY back on to try again. ';
+      }
+    }else{
+      note=meta.rawReason==='quality'?'Recorded straight from the camera so '+meta.label+' stays smooth. The timer overlay works at 30 fps.':meta.rawReason==='off'?'Recorded in plain-camera mode (overlay is off).':'Recorded without the timer overlay because this browser could not record the overlay.';
+    }
+    const idx=meta.parts.length+1;
+    if(meta.parts.length)note+='This workout was saved in '+idx+' parts to protect your phone\'s memory. The earlier parts are listed below and in MY VIDEOS. ';
+    const summary=meta.label+' · '+(meta.parts.length?'part '+idx+' · ':'')+(meta.raw?'':Math.round(avg)+' fps · ')+fmtDur(meta.parts.length?segDur:meta.dur)+' · '+(blob.size/1048576).toFixed(1)+' MB';
+    const name=recFileName(blob);
+    const rec={id:'v'+Date.now().toString(36),t:Date.now(),name:meta.parts.length?name.replace(/\.(mp4|webm)$/,'-part'+idx+'.$1'):name,blob:blob,summary:summary,ok:ok,note:note,partIds:meta.parts.map(p=>p.id)};
+    openRecording(rec.id,rec);
+    setTimeout(()=>{vidSave(rec).then(saved=>{if(!saved)nxToast('This phone could not store the video for later. Save it now with the buttons above.',9000);});},1200);
+  }catch(e){
+    console.error('finishRecording failed',e);
+    showRecFailure(meta,diag+' err='+(e&&e.message),false);
+  }
+}
+
+function recFileName(blob){
+  const ext=blob.type.indexOf('mp4')>-1?'mp4':'webm';
+  return 'byob-workout-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.'+ext;
+}
+
+function showRecFailure(meta,diag,empty){
+  const s=nxSheet('<div class="nx-res-title">RECORDING PROBLEM</div>'+
+    '<div class="nx-note">'+(empty?'This browser did not save any video data'+(meta.raw?'.':', so the next recording will use the plain camera without the timer overlay. You can turn OVERLAY back on from the camera bar.'):'Something went wrong while preparing your video.')+'</div>'+
+    '<div class="nx-btnrow"><button class="nx-btn" onclick="nxCloseSheet(\'saveSheet\')">TRY AGAIN</button></div>'+
+    '<div class="nx-fine">Details: '+esc(diag)+'</div>','saveSheet');
+  s.style.zIndex='20000';
+}
+
+// ----- saved videos (kept on this phone until you delete them) -----
+const memVids=[],vidCache={};
+function vidDb(){
+  return new Promise((res,rej)=>{
+    if(!window.indexedDB)return rej(new Error('no indexedDB'));
+    let r;try{r=indexedDB.open('byob_vids',3);}catch(e){return rej(e);}
+    r.onupgradeneeded=(ev)=>{
+      const db=r.result,tx=r.transaction;
+      if(!db.objectStoreNames.contains('v'))db.createObjectStore('v',{keyPath:'id'});
+      if(!db.objectStoreNames.contains('c'))db.createObjectStore('c',{keyPath:'k'});
+      if(!db.objectStoreNames.contains('m')){
+        const ms=db.createObjectStore('m',{keyPath:'id'});
+        if(ev.oldVersion>0){
+          tx.objectStore('v').openCursor().onsuccess=e=>{const cur=e.target.result;if(cur){const v=cur.value;ms.put({id:v.id,t:v.t,name:v.name,summary:v.summary,ok:v.ok,note:v.note,partIds:v.partIds||[],size:v.blob?v.blob.size:0});cur.continue();}};
+        }
+      }
+    };
+    r.onsuccess=()=>res(r.result);
+    r.onerror=()=>rej(r.error);
+    r.onblocked=()=>rej(new Error('blocked'));
+  });
+}
+function idbReq(store,mode,fn){
+  return vidDb().then(db=>new Promise((res,rej)=>{
+    const tx=db.transaction(store,mode),st=tx.objectStore(store),rq=fn(st);
+    tx.oncomplete=()=>{res(rq&&rq.result);db.close();};
+    tx.onerror=()=>{rej(tx.error);db.close();};
+    tx.onabort=()=>{rej(tx.error||new Error('aborted'));db.close();};
+  }));
+}
+const vidMeta=r=>({id:r.id,t:r.t,name:r.name,summary:r.summary,ok:r.ok,note:r.note,partIds:r.partIds||[],size:r.blob?r.blob.size:(r.size||0)});
+async function vidSave(rec){
+  vidCache[rec.id]=rec;
+  let saved=true;
+  try{
+    await idbReq('v','readwrite',st=>st.put(rec));
+    await idbReq('m','readwrite',st=>st.put(vidMeta(rec)));
+    const all=await idbReq('m','readonly',st=>st.getAll());
+    all.sort((a,b)=>b.t-a.t);
+    for(const old of all.slice(8)){
+      await idbReq('v','readwrite',st=>st.delete(old.id));
+      await idbReq('m','readwrite',st=>st.delete(old.id));
+      delete vidCache[old.id];
+    }
+  }catch(e){
+    saved=false;
+    memVids.unshift(rec);memVids.length=Math.min(memVids.length,2);
+  }
+  refreshVidCount();
+  return saved;
+}
+// The list only reads small metadata records; a video's data is loaded when you open it.
+async function vidList(){
+  let list=[];
+  try{list=await idbReq('m','readonly',st=>st.getAll())||[];}catch(e){}
+  const seen=new Set(list.map(r=>r.id));
+  memVids.forEach(r=>{if(!seen.has(r.id))list.push(vidMeta(r));});
+  list.sort((a,b)=>b.t-a.t);
+  list.forEach(r=>{if(!vidCache[r.id])vidCache[r.id]=r;});
+  return list;
+}
+async function vidLoad(id){
+  const c=vidCache[id];
+  if(c&&c.blob)return c;
+  try{const r=await idbReq('v','readonly',st=>st.get(id));if(r){vidCache[id]=r;return r;}}catch(e){}
+  return null;
+}
+async function vidDelete(id){
+  try{await idbReq('v','readwrite',st=>st.delete(id));}catch(e){}
+  try{await idbReq('m','readwrite',st=>st.delete(id));}catch(e){}
+  const i=memVids.findIndex(r=>r.id===id);if(i>=0)memVids.splice(i,1);
+  delete vidCache[id];
+}
+async function refreshVidCount(){
+  try{
+    const n=(await vidList()).length;
+    document.querySelectorAll('.vid-count').forEach(e=>{e.textContent=n?String(n):'';});
+  }catch(e){}
+}
+
+let openUrl=null,openId=null;
+function closeVideoSheet(){
+  nxCloseSheet('saveSheet');
+  if(openId){const r=vidCache[openId];if(r&&r.blob&&memVids.indexOf(r)<0)vidCache[openId]=vidMeta(r);openId=null;}
+  if(openUrl){const u=openUrl;openUrl=null;setTimeout(()=>URL.revokeObjectURL(u),1500);}
+}
+function savePhotos(id){
+  const r=vidCache[id];if(!r)return;
+  if(!navigator.share){nxToast('Sharing is not available in this browser. Use DOWNLOAD or OPEN.',5000);return;}
+  const f=new File([r.blob],r.name,{type:r.blob.type||'video/mp4'});
+  navigator.share({files:[f],title:'BYOB Workout'}).catch(e=>{
+    if(e&&e.name==='AbortError')return;
+    nxToast('Could not open the share sheet ('+((e&&e.name)||'error')+'). Try DOWNLOAD or OPEN.',7000);
+  });
+}
+async function openRecording(id,rec){
+  rec=rec||vidCache[id];
+  if(rec&&!rec.blob)rec=await vidLoad(rec.id||id);
+  if(!rec||!rec.blob){nxToast('That video is no longer stored on this phone.',5000);return;}
+  vidCache[rec.id]=rec;openId=rec.id;
+  if(openUrl){try{URL.revokeObjectURL(openUrl);}catch(e){}}
+  const url=URL.createObjectURL(rec.blob);openUrl=url;
+  const f=new File([rec.blob],rec.name,{type:rec.blob.type||'video/mp4'});
+  const canShare=!!navigator.share;
+  const standalone=!!(navigator.standalone||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches));
+  const s=nxSheet('<div class="nx-res-title">VIDEO READY</div>'+
+    '<div class="vs-sum">'+esc(rec.summary)+'</div>'+
+    (rec.ok?'':'<div class="vs-warn">This browser recorded a format iPhone Photos may not play. Record in Safari for a Photos-ready MP4.</div>')+
+    (rec.note?'<div class="vs-warn">'+esc(rec.note)+'</div>':'')+
+    ((rec.partIds&&rec.partIds.filter(x=>x!==rec.id).length)?'<div class="nx-lbl">EARLIER PARTS OF THIS WORKOUT</div><div class="vs-two" style="flex-wrap:wrap">'+rec.partIds.filter(x=>x!==rec.id).map((pid,i)=>'<button class="nx-btn ghost sm" onclick="openRecording(\''+pid+'\')">PART '+(i+1)+'</button>').join('')+'</div>':'')+
+    '<div class="nx-btnrow tight">'+
+      (canShare?'<button class="nx-btn big" onclick="savePhotos(\''+rec.id+'\')">SAVE TO PHOTOS</button>':'')+
+      '<div class="vs-two"><a class="nx-btn'+(canShare?' ghost':' big')+'" href="'+url+'" download="'+esc(rec.name)+'">DOWNLOAD</a><a class="nx-btn ghost" href="'+url+'" target="_blank" rel="noopener">OPEN</a></div>'+
+      '<button class="nx-btn ghost" onclick="closeVideoSheet()">CLOSE</button>'+
+    '</div>'+
+    (standalone?'<div class="vs-warn">Running as a home-screen app: if DOWNLOAD or OPEN does nothing, use SAVE TO PHOTOS or open this page in Safari.</div>':'')+
+    '<video class="vs-video" src="'+url+'" controls playsinline preload="metadata"></video>'+
+    '<div class="nx-fine">Your last videos are kept under the film-reel button until you delete them.</div>','saveSheet');
+  s.style.zIndex='20000';
+  s.setAttribute('data-sticky','1');
+}
+async function openVideos(){
+  const list=await vidList();
+  const rows=list.length?list.map(r=>'<div class="vl-row"><div class="vl-info"><b>'+esc(new Date(r.t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'</b><span>'+esc(r.summary)+'</span></div><button class="nx-btn sm" onclick="openRecording(\''+r.id+'\')">OPEN</button><button class="nx-x" aria-label="Delete video" onclick="deleteVideoRow(\''+r.id+'\')">&times;</button></div>').join(''):'<div class="nx-empty">No saved videos yet. Record a workout and it will be kept here.</div>';
+  const s=nxSheet('<div class="nx-res-title">MY VIDEOS</div>'+rows+'<div class="nx-btnrow"><button class="nx-btn ghost" onclick="nxCloseSheet(\'vidList\')">CLOSE</button></div>','vidList');
+  s.style.zIndex='19000';
+}
+async function deleteVideoRow(id){await vidDelete(id);refreshVidCount();openVideos();}
+document.addEventListener('DOMContentLoaded',()=>{refreshVidCount();});
+
+// --- NUTRITION & HEALTH ------------------------------------------
+const NX_DEFAULT_TARGETS={kcal:2185,protein:180,carbs:220,fat:65};
+const KG_PER_LB=0.45359237;
+function nxLoad(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(e){return d;}}
+function nxSave(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
+function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function pad2(n){return (n<10?'0':'')+n;}
+function dayKey(d){d=d||new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());}
+function r1(n){return Math.round(n*10)/10;}
+
+function nxProfile(){
+  const p=nxLoad('byob_profile',null)||{};
+  return Object.assign({goal:'maintain',unit:/^en-US/i.test(navigator.language||'')?'lb':'kg',targets:Object.assign({},NX_DEFAULT_TARGETS),goalKg:null,heightCm:null,age:null,sex:null,activity:1.55},p,{targets:Object.assign({},NX_DEFAULT_TARGETS,p.targets||{})});
+}
+function nxSaveProfile(p){nxSave('byob_profile',p);}
+function nxMealsAll(){return nxLoad('byob_meals',{});}
+function nxMealsOn(d){return nxMealsAll()[d||dayKey()]||[];}
+function nxWeights(){const w=nxLoad('byob_weights',[]);return Array.isArray(w)?w.filter(x=>x&&x.d&&x.kg>0).sort((a,b)=>a.d<b.d?-1:1):[];}
+function nxWorkouts(){return nxLoad('byob_workouts',{});}
+
+function toDisp(kg,unit){return unit==='lb'?kg/KG_PER_LB:kg;}
+function fromDisp(v,unit){return unit==='lb'?v*KG_PER_LB:v;}
+function fmtW(kg,unit){return r1(toDisp(kg,unit)).toFixed(1);}
+
+let nxToastTimer=null;
+function nxToast(t,ms){
+  let e=document.getElementById('nxToast');
+  if(!e){e=document.createElement('div');e.id='nxToast';document.body.appendChild(e);}
+  e.textContent=t;e.classList.add('show');
+  clearTimeout(nxToastTimer);nxToastTimer=setTimeout(()=>e.classList.remove('show'),ms||3500);
+}
+
+// ----- sheets -----
+function nxSheet(html,id){
+  nxCloseSheet(id||'nxSheet');
+  const s=document.createElement('div');
+  s.className='nx-sheet';s.id=id||'nxSheet';
+  s.innerHTML='<div class="nx-sheet-panel">'+html+'</div>';
+  s.addEventListener('click',e=>{if(e.target===s&&!s.hasAttribute('data-sticky'))nxCloseSheet(s.id);});
+  document.body.appendChild(s);
+  return s;
+}
+function nxCloseSheet(id){const s=document.getElementById(id||'nxSheet');if(s)s.remove();}
+
+// ----- targets -----
+function calcTargets(p,kg){
+  if(!(p.heightCm&&p.age&&p.sex&&kg))return null;
+  const bmr=10*kg+6.25*p.heightCm-5*p.age+(p.sex==='female'?-161:5);
+  const tdee=bmr*(p.activity||1.55);
+  const kcal=Math.round((tdee+(p.goal==='lose'?-450:p.goal==='gain'?300:0))/5)*5;
+  const protein=Math.round(kg*(p.goal==='lose'?2.2:1.9));
+  const fat=Math.round(kcal*0.27/9);
+  const carbs=Math.max(0,Math.round((kcal-protein*4-fat*9)/4));
+  return {kcal:Math.max(1200,kcal),protein,carbs,fat};
+}
+
+// ----- today -----
+function nxTotals(list){
+  return list.reduce((t,m)=>({calories:t.calories+(m.calories||0),protein_g:t.protein_g+(m.protein_g||0),carbs_g:t.carbs_g+(m.carbs_g||0),fat_g:t.fat_g+(m.fat_g||0),fiber_g:t.fiber_g+(m.fiber_g||0)}),{calories:0,protein_g:0,carbs_g:0,fat_g:0,fiber_g:0});
+}
+function renderToday(){
+  const p=nxProfile(),t=p.targets,tot=nxTotals(nxMealsOn());
+  const left=Math.round(t.kcal-tot.calories);
+  const ring=document.getElementById('nxRing');
+  if(ring){const C=2*Math.PI*52;const frac=Math.max(0,Math.min(1,tot.calories/t.kcal));ring.style.strokeDasharray=C.toFixed(1);ring.style.strokeDashoffset=(C*(1-frac)).toFixed(1);ring.style.stroke=tot.calories>t.kcal*1.05?'var(--red)':'var(--green)';}
+  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+  set('nxLeft',Math.abs(left));set('nxLeftLbl',left>=0?'KCAL LEFT':'KCAL OVER');
+  set('nxEaten',Math.round(tot.calories)+' eaten of '+t.kcal+' kcal');
+  const bar=(id,v,max)=>{const e=document.getElementById(id);if(e)e.style.width=Math.min(100,max?v/max*100:0)+'%';};
+  bar('nxBarP',tot.protein_g,t.protein);bar('nxBarC',tot.carbs_g,t.carbs);bar('nxBarF',tot.fat_g,t.fat);
+  set('nxValP',Math.round(tot.protein_g)+' / '+t.protein+' g');set('nxValC',Math.round(tot.carbs_g)+' / '+t.carbs+' g');set('nxValF',Math.round(tot.fat_g)+' / '+t.fat+' g');
+  renderMealList();
+}
+function renderMealList(){
+  const el=document.getElementById('nxMeals');if(!el)return;
+  const list=nxMealsOn();
+  if(!list.length){el.innerHTML='<div class="nx-empty">No meals logged yet today. Scan one to start.</div>';return;}
+  el.innerHTML=list.map(m=>'<div class="nx-meal">'+(m.thumb?'<img src="'+esc(m.thumb)+'" alt="">':'<div class="nx-meal-ph">&#127869;</div>')+
+    '<div class="nx-meal-info"><div class="nx-meal-name">'+esc(m.name)+'</div><div class="nx-meal-sub">'+esc((m.type||'meal').toUpperCase())+' &middot; '+Math.round(m.calories)+' kcal &middot; P'+Math.round(m.protein_g)+' C'+Math.round(m.carbs_g)+' F'+Math.round(m.fat_g)+(m.score!=null?' &middot; '+m.score+'/10':'')+'</div></div>'+
+    '<button class="nx-x" aria-label="Delete meal" onclick="nxDeleteMeal(\''+esc(m.id)+'\')">&times;</button></div>').join('');
+}
+function nxDeleteMeal(id){
+  const all=nxMealsAll(),d=dayKey();
+  all[d]=(all[d]||[]).filter(m=>m.id!==id);
+  nxSave('byob_meals',all);renderToday();
+}
+function nxMealType(){const h=new Date().getHours();return h<10?'breakfast':h<15?'lunch':h<21?'dinner':'snack';}
+function nxApi(path){return(location.protocol==='file:'||!/(swrvonthego\.pro|workers\.dev)$/i.test(location.hostname))?'https://swrvonthego.pro'+path:path;}
+
+// ----- scan -----
+function scanMeal(){const i=document.getElementById('nxFileCam');if(i){i.value='';i.click();}}
+function pickMeal(){const i=document.getElementById('nxFileLib');if(i){i.value='';i.click();}}
+function nxFileChosen(inp){const f=inp.files&&inp.files[0];inp.value='';if(f)nxAnalyze(f);}
+
+async function nxPrepImage(file){
+  let bmp=null;
+  try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'});}catch(e){try{bmp=await createImageBitmap(file);}catch(e2){}}
+  if(!bmp){
+    bmp=await new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(file);img.onload=()=>{res(img);};img.onerror=()=>rej(new Error('bad image'));img.src=u;});
+  }
+  const w=bmp.width||bmp.naturalWidth,h=bmp.height||bmp.naturalHeight;
+  const draw=(max,q)=>{const s=Math.min(1,max/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q);};
+  let dataUrl=draw(1024,0.82);
+  if(dataUrl.length>2800000)dataUrl=draw(768,0.7);
+  const thumb=draw(128,0.6);
+  if(bmp.close)bmp.close();
+  return {dataUrl,thumb};
+}
+
+function nxBusy(msg){
+  nxSheet('<div class="nx-busy"><div class="nx-spin"></div><div>'+esc(msg)+'</div></div>','nxBusy').setAttribute('data-sticky','1');
+}
+async function nxAnalyze(file){
+  nxBusy('Analyzing your meal…');
+  let prep=null;
+  try{
+    prep=await nxPrepImage(file);
+    const p=nxProfile(),tot=nxTotals(nxMealsOn());
+    const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),50000);
+    let res;
+    try{
+      res=await fetch(nxApi('/api/meal-scan'),{method:'POST',headers:{'Content-Type':'application/json'},signal:ctrl.signal,body:JSON.stringify({image:prep.dataUrl,goal:p.goal,targets:p.targets,eaten:{kcal:Math.round(tot.calories),protein:Math.round(tot.protein_g),carbs:Math.round(tot.carbs_g),fat:Math.round(tot.fat_g)}})});
+    }finally{clearTimeout(to);}
+    let j={};try{j=await res.json();}catch(e){}
+    if(!res.ok||!j.meal)throw {msg:j.error||'The meal analyzer could not read that photo.',code:j.code||'http'};
+    nxCloseSheet('nxBusy');
+    nxShowResult(j.meal,prep.thumb);
+  }catch(e){
+    nxCloseSheet('nxBusy');
+    const msg=e&&e.name==='AbortError'?'That took too long. Check your connection and try again.':(e&&e.msg)||'Could not analyze that photo. Check your connection and try again.';
+    nxSheet('<div class="nx-res-title">COULD NOT SCAN</div><div class="nx-note">'+esc(msg)+'</div><div class="nx-btnrow"><button class="nx-btn" onclick="nxCloseSheet();scanMeal()">TRY AGAIN</button><button class="nx-btn ghost" onclick="nxCloseSheet();manualMeal('+(prep?"'"+'__thumb'+"'":'')+')">ADD MANUALLY</button><button class="nx-btn ghost" onclick="nxCloseSheet()">CLOSE</button></div>');
+    window.__nxLastThumb=prep?prep.thumb:null;
+  }
+}
+
+let nxCur=null;
+function nxShowResult(meal,thumb){
+  nxCur={meal:JSON.parse(JSON.stringify(meal)),thumb:thumb,scale:1,type:nxMealType()};
+  nxRenderResult();
+}
+function nxScaled(){
+  const m=nxCur.meal,k=nxCur.scale;
+  const sc=x=>Math.round(x*k*10)/10;
+  return {name:m.meal_name,calories:Math.round(m.totals.calories*k),protein_g:sc(m.totals.protein_g),carbs_g:sc(m.totals.carbs_g),fat_g:sc(m.totals.fat_g),fiber_g:sc(m.totals.fiber_g),score:m.score};
+}
+function nxRenderResult(){
+  const c=nxCur,m=c.meal,s=nxScaled(),p=nxProfile(),tot=nxTotals(nxMealsOn()),t=p.targets;
+  const afterK=Math.round(t.kcal-tot.calories-s.calories),afterP=Math.round(t.protein-tot.protein_g-s.protein_g);
+  const fits=(afterK>=0?afterK+' kcal':Math.abs(afterK)+' kcal over')+' and '+(afterP>0?afterP+'g protein':'protein goal hit')+' left after this meal.';
+  const chips=[0.5,0.75,1,1.25,1.5,2].map(k=>'<button class="nx-chip'+(c.scale===k?' on':'')+'" onclick="nxSetScale('+k+')">'+(k===1?'1x':k+'x')+'</button>').join('');
+  const types=['breakfast','lunch','dinner','snack'].map(k=>'<button class="nx-chip'+(c.type===k?' on':'')+'" onclick="nxSetType(\''+k+'\')">'+k.toUpperCase()+'</button>').join('');
+  const items=m.items.map((it,i)=>'<div class="nx-item"><div><b>'+esc(it.name)+'</b><span>'+esc(it.portion)+'</span></div><div class="nx-item-k">'+Math.round(it.calories*c.scale)+' kcal<button class="nx-x" aria-label="Remove item" onclick="nxDropItem('+i+')">&times;</button></div></div>').join('');
+  const tags=(arr,cls)=>arr.map(x=>'<span class="nx-tag '+cls+'">'+esc(x)+'</span>').join('');
+  nxSheet(
+    '<div class="nx-res-head">'+(c.thumb?'<img src="'+esc(c.thumb)+'" alt="">':'')+'<div><div class="nx-res-title">'+esc(m.meal_name)+'</div><div class="nx-conf">'+esc((m.confidence||'medium').toUpperCase())+' CONFIDENCE &middot; ESTIMATE</div></div><div class="nx-score" title="Performance score">'+m.score+'<small>/10</small></div></div>'+
+    '<div class="nx-macros"><div><b>'+s.calories+'</b><span>KCAL</span></div><div><b>'+Math.round(s.protein_g)+'g</b><span>PROTEIN</span></div><div><b>'+Math.round(s.carbs_g)+'g</b><span>CARBS</span></div><div><b>'+Math.round(s.fat_g)+'g</b><span>FAT</span></div><div><b>'+Math.round(s.fiber_g)+'g</b><span>FIBER</span></div></div>'+
+    '<div class="nx-lbl">PORTION SIZE</div><div class="nx-chips">'+chips+'</div>'+
+    (m.assessment?'<div class="nx-assess">'+esc(m.assessment)+'</div>':'')+
+    '<div class="nx-assess fits">'+esc(m.fits_goal?m.fits_goal+' ':'')+esc(fits)+'</div>'+
+    ((m.pros.length||m.cons.length)?'<div class="nx-tags">'+tags(m.pros,'pro')+tags(m.cons,'con')+'</div>':'')+
+    (m.swap_tips.length?'<div class="nx-lbl">SMARTER SWAPS</div><ul class="nx-tips">'+m.swap_tips.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
+    '<div class="nx-lbl">WHAT I SEE</div><div class="nx-items">'+items+'</div>'+
+    '<div class="nx-lbl">LOG AS</div><div class="nx-chips">'+types+'</div>'+
+    '<div class="nx-btnrow"><button class="nx-btn" onclick="nxLogCurrent()">LOG THIS MEAL</button><button class="nx-btn ghost" onclick="nxCloseSheet();scanMeal()">RETAKE</button><button class="nx-btn ghost" onclick="nxCloseSheet()">CANCEL</button></div>'+
+    '<div class="nx-fine">Estimated from the photo by AI. Adjust the portion size if it looks off.</div>');
+}
+function nxSetScale(k){if(nxCur){nxCur.scale=k;nxRenderResult();}}
+function nxSetType(k){if(nxCur){nxCur.type=k;nxRenderResult();}}
+function nxDropItem(i){
+  if(!nxCur)return;
+  const m=nxCur.meal;m.items.splice(i,1);
+  if(!m.items.length){nxCloseSheet();return;}
+  const sum=k=>Math.round(m.items.reduce((t,x)=>t+(x[k]||0),0)*10)/10;
+  m.totals={calories:Math.round(sum('calories')),protein_g:sum('protein_g'),carbs_g:sum('carbs_g'),fat_g:sum('fat_g'),fiber_g:sum('fiber_g'),sugar_g:sum('sugar_g')};
+  nxRenderResult();
+}
+function nxLogCurrent(){
+  if(!nxCur)return;
+  const s=nxScaled();
+  nxAddMeal({name:s.name,type:nxCur.type,calories:s.calories,protein_g:s.protein_g,carbs_g:s.carbs_g,fat_g:s.fat_g,fiber_g:s.fiber_g,score:s.score,assessment:nxCur.meal.assessment||'',thumb:nxCur.thumb||''});
+  nxCloseSheet();nxCur=null;
+  nxToast('Meal logged');
+}
+function nxAddMeal(m){
+  const all=nxMealsAll(),d=dayKey();
+  const entry=Object.assign({id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now()},m);
+  (all[d]=all[d]||[]).push(entry);
+  const keep=new Date();keep.setDate(keep.getDate()-60);const kk=dayKey(keep);
+  Object.keys(all).forEach(k=>{if(k<kk)delete all[k];});
+  if(!nxSave('byob_meals',all)){
+    Object.keys(all).forEach(k=>all[k].forEach(x=>{x.thumb='';}));
+    if(!nxSave('byob_meals',all))nxToast('Storage is full. Could not save this meal.',5000);
+  }
+  renderToday();
+}
+function manualMeal(useThumb){
+  const thumb=useThumb?window.__nxLastThumb:'';
+  nxSheet('<div class="nx-res-title">ADD A MEAL</div>'+
+    '<label class="nx-f">Name<input id="nxMName" type="text" maxlength="60" placeholder="e.g. Chicken and rice"></label>'+
+    '<div class="nx-grid2"><label class="nx-f">Calories<input id="nxMK" type="number" inputmode="decimal" min="0" max="5000"></label><label class="nx-f">Protein g<input id="nxMP" type="number" inputmode="decimal" min="0" max="400"></label><label class="nx-f">Carbs g<input id="nxMC" type="number" inputmode="decimal" min="0" max="800"></label><label class="nx-f">Fat g<input id="nxMF" type="number" inputmode="decimal" min="0" max="400"></label></div>'+
+    '<div class="nx-btnrow"><button class="nx-btn" onclick="nxSaveManual(\''+(thumb?'1':'')+'\')">LOG MEAL</button><button class="nx-btn ghost" onclick="nxCloseSheet()">CANCEL</button></div>');
+}
+function nxSaveManual(useThumb){
+  const g=id=>Math.max(0,parseFloat(document.getElementById(id).value)||0);
+  const name=(document.getElementById('nxMName').value||'').trim()||'Meal';
+  const p=g('nxMP'),c=g('nxMC'),f=g('nxMF');let k=g('nxMK');
+  if(!k)k=Math.round(p*4+c*4+f*9);
+  if(!k){nxToast('Enter calories or macros');return;}
+  nxAddMeal({name,type:nxMealType(),calories:Math.round(k),protein_g:p,carbs_g:c,fat_g:f,fiber_g:0,score:null,assessment:'',thumb:useThumb?(window.__nxLastThumb||''):''});
+  nxCloseSheet();nxToast('Meal logged');
+}
+
+// ----- goals -----
+function openGoals(){
+  const p=nxProfile(),w=nxWeights(),last=w.length?w[w.length-1].kg:null;
+  const t=p.targets,u=p.unit;
+  nxSheet('<div class="nx-res-title">YOUR GOALS</div>'+
+    '<div class="nx-lbl">GOAL</div><div class="nx-chips" id="nxGoalChips">'+['lose','maintain','gain'].map(k=>'<button class="nx-chip'+(p.goal===k?' on':'')+'" data-g="'+k+'" onclick="nxPickGoal(this)">'+(k==='lose'?'LOSE FAT':k==='gain'?'BUILD':'MAINTAIN')+'</button>').join('')+'</div>'+
+    '<div class="nx-grid2"><label class="nx-f">Sex<select id="nxGSex"><option value="">--</option><option value="male"'+(p.sex==='male'?' selected':'')+'>Male</option><option value="female"'+(p.sex==='female'?' selected':'')+'>Female</option></select></label>'+
+    '<label class="nx-f">Age<input id="nxGAge" type="number" inputmode="numeric" min="14" max="100" value="'+(p.age||'')+'"></label>'+
+    '<label class="nx-f">Height (cm)<input id="nxGH" type="number" inputmode="decimal" min="120" max="230" value="'+(p.heightCm?Math.round(p.heightCm):'')+'"></label>'+
+    '<label class="nx-f">Goal weight ('+u+')<input id="nxGGW" type="number" inputmode="decimal" step="0.1" value="'+(p.goalKg?fmtW(p.goalKg,u):'')+'"></label></div>'+
+    '<label class="nx-f">Activity<select id="nxGAct">'+[[1.2,'Desk job, little exercise'],[1.375,'Light (1-3 workouts/wk)'],[1.55,'Active (3-5 workouts/wk)'],[1.725,'Very active (6-7/wk)']].map(a=>'<option value="'+a[0]+'"'+(Math.abs((p.activity||1.55)-a[0])<0.01?' selected':'')+'>'+a[1]+'</option>').join('')+'</select></label>'+
+    '<button class="nx-btn ghost" onclick="nxAutoTargets('+(last||0)+')">AUTO-CALCULATE TARGETS</button>'+
+    '<div class="nx-lbl">DAILY TARGETS</div><div class="nx-grid2"><label class="nx-f">Calories<input id="nxTK" type="number" inputmode="numeric" value="'+t.kcal+'"></label><label class="nx-f">Protein g<input id="nxTP" type="number" inputmode="numeric" value="'+t.protein+'"></label><label class="nx-f">Carbs g<input id="nxTC" type="number" inputmode="numeric" value="'+t.carbs+'"></label><label class="nx-f">Fat g<input id="nxTF" type="number" inputmode="numeric" value="'+t.fat+'"></label></div>'+
+    '<div class="nx-btnrow"><button class="nx-btn" onclick="nxSaveGoals()">SAVE</button><button class="nx-btn ghost" onclick="nxCloseSheet()">CANCEL</button></div>'+
+    '<div class="nx-fine">Targets are estimates from a standard formula. Not medical advice.</div>');
+}
+function nxPickGoal(b){document.querySelectorAll('#nxGoalChips .nx-chip').forEach(x=>x.classList.toggle('on',x===b));}
+function nxReadGoalForm(){
+  const p=nxProfile();
+  const on=document.querySelector('#nxGoalChips .nx-chip.on');p.goal=on?on.getAttribute('data-g'):p.goal;
+  p.sex=document.getElementById('nxGSex').value||null;
+  p.age=parseInt(document.getElementById('nxGAge').value,10)||null;
+  p.heightCm=parseFloat(document.getElementById('nxGH').value)||null;
+  p.activity=parseFloat(document.getElementById('nxGAct').value)||1.55;
+  const gw=parseFloat(document.getElementById('nxGGW').value);
+  p.goalKg=gw>0?fromDisp(gw,p.unit):null;
+  return p;
+}
+function nxAutoTargets(lastKg){
+  const p=nxReadGoalForm();
+  const kg=lastKg||null;
+  const t=calcTargets(p,kg);
+  if(!t){nxToast(kg?'Enter sex, age and height first':'Log your weight first, then auto-calculate',4500);return;}
+  document.getElementById('nxTK').value=t.kcal;document.getElementById('nxTP').value=t.protein;document.getElementById('nxTC').value=t.carbs;document.getElementById('nxTF').value=t.fat;
+  nxToast('Targets calculated. Tap SAVE to keep them.');
+}
+function nxSaveGoals(){
+  const p=nxReadGoalForm();
+  const g=id=>Math.max(0,parseInt(document.getElementById(id).value,10)||0);
+  const t={kcal:g('nxTK'),protein:g('nxTP'),carbs:g('nxTC'),fat:g('nxTF')};
+  if(t.kcal<800||t.kcal>8000){nxToast('Calories must be between 800 and 8000');return;}
+  p.targets=t;nxSaveProfile(p);nxCloseSheet();renderToday();renderWeight();nxToast('Goals saved');
+}
+
+// ----- coach -----
+function nxLocalCoach(){
+  const p=nxProfile(),t=p.targets,tot=nxTotals(nxMealsOn());
+  const lk=Math.round(t.kcal-tot.calories),lp=Math.round(t.protein-tot.protein_g);
+  const out=[];
+  if(!nxMealsOn().length)return 'Nothing logged yet today. Scan your first meal and aim for about '+Math.round(t.protein/3)+'g of protein in it.';
+  out.push(lk>=0?'You have about '+lk+' kcal left today.':'You are about '+Math.abs(lk)+' kcal over today.');
+  out.push(lp>10?'Protein is '+lp+'g short: add lean meat, eggs, Greek yogurt or a shake.':'Protein is on track.');
+  return out.join(' ');
+}
+async function coachMe(){
+  const el=document.getElementById('nxCoach');if(!el)return;
+  el.style.display='block';
+  el.innerHTML='<div class="nx-busy inline"><div class="nx-spin"></div><div>Reading your day…</div></div>';
+  const p=nxProfile(),w=nxWeights(),tr=nxTrend(w),meals=nxMealsOn(),tot=nxTotals(meals);
+  const wk=nxWeekWorkouts();
+  let html='<div class="nx-coach-h">DAILY ASSESSMENT</div><div class="nx-assess">'+esc(nxLocalCoach())+'</div>';
+  try{
+    const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),30000);
+    let res;
+    try{
+      res=await fetch(nxApi('/api/nutrition-coach'),{method:'POST',headers:{'Content-Type':'application/json'},signal:ctrl.signal,body:JSON.stringify({
+        goal:p.goal,targets:p.targets,totals:tot,meals:meals.map(m=>({name:m.name,calories:m.calories,protein_g:m.protein_g,carbs_g:m.carbs_g,fat_g:m.fat_g})),
+        weight:w.length?{current:r1(toDisp(w[w.length-1].kg,p.unit)),start:r1(toDisp(w[0].kg,p.unit)),goal:p.goalKg?r1(toDisp(p.goalKg,p.unit)):0,unit:p.unit,weekly_change:tr?r1(toDisp(tr.perWeek,p.unit)):0}:null,workouts_week:wk.count})});
+    }finally{clearTimeout(to);}
+    const j=await res.json().catch(()=>({}));
+    if(res.ok&&j.coach){
+      const c=j.coach;
+      html='<div class="nx-coach-h">DAILY ASSESSMENT</div><div class="nx-assess">'+esc(c.summary)+'</div>'+
+        (c.wins.length?'<div class="nx-lbl">WINS</div><ul class="nx-tips ok">'+c.wins.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
+        (c.fixes.length?'<div class="nx-lbl">FIX</div><ul class="nx-tips">'+c.fixes.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
+        (c.next_meal?'<div class="nx-lbl">NEXT MEAL</div><div class="nx-assess">'+esc(c.next_meal)+'</div>':'')+
+        (c.weight_note?'<div class="nx-lbl">WEIGHT</div><div class="nx-assess">'+esc(c.weight_note)+'</div>':'');
+    }else html+='<div class="nx-fine">The AI coach is unavailable right now, so this is a quick local summary.</div>';
+  }catch(e){html+='<div class="nx-fine">The AI coach is unavailable right now, so this is a quick local summary.</div>';}
+  el.innerHTML=html;
+}
+
+// ----- weight -----
+let nxRange=30;
+function nxAddWeight(kg,o){
+  o=o||{};
+  if(!(kg>=20&&kg<=400))return false;
+  const list=nxWeights(),d=o.d||dayKey();
+  const i=list.findIndex(x=>x.d===d);
+  const e={d:d,kg:Math.round(kg*100)/100,src:o.src||'manual'};
+  if(o.bf>0&&o.bf<70)e.bf=Math.round(o.bf*10)/10;
+  if(i>=0)list[i]=Object.assign(list[i],e);else list.push(e);
+  list.sort((a,b)=>a.d<b.d?-1:1);
+  nxSave('byob_weights',list.slice(-3000));
+  return true;
+}
+function nxTrend(list){
+  if(list.length<3)return null;
+  const end=new Date(list[list.length-1].d+'T12:00:00').getTime();
+  const pts=list.filter(x=>end-new Date(x.d+'T12:00:00').getTime()<=28*86400000).map(x=>[(new Date(x.d+'T12:00:00').getTime()-end)/86400000,x.kg]);
+  if(pts.length<3||pts[pts.length-1][0]-pts[0][0]<6)return null;
+  const n=pts.length,sx=pts.reduce((a,p)=>a+p[0],0),sy=pts.reduce((a,p)=>a+p[1],0),sxy=pts.reduce((a,p)=>a+p[0]*p[1],0),sxx=pts.reduce((a,p)=>a+p[0]*p[0],0);
+  const den=n*sxx-sx*sx;if(!den)return null;
+  return {perWeek:(n*sxy-sx*sy)/den*7};
+}
+function nxWeekWorkouts(){
+  const w=nxWorkouts(),now=new Date();let count=0,min=0;
+  for(let i=0;i<7;i++){const d=new Date(now);d.setDate(now.getDate()-i);const e=w[dayKey(d)];if(e){count+=e.n||0;min+=e.min||0;}}
+  return {count,min};
+}
+function logWorkoutDone(minutes){
+  const w=nxWorkouts(),d=dayKey();
+  const e=w[d]||{n:0,min:0};e.n+=1;e.min+=Math.max(0,minutes||0);w[d]=e;
+  nxSave('byob_workouts',w);
+  try{renderWeight();}catch(e2){}
+}
+function nxSetUnit(u){const p=nxProfile();p.unit=u;nxSaveProfile(p);renderWeight();renderToday();}
+function nxStep(dir){
+  const i=document.getElementById('nxWInput');if(!i)return;
+  const v=parseFloat(i.value)||0;i.value=r1(Math.max(0,v+dir*0.1)).toFixed(1);
+}
+function nxLogWeight(){
+  const p=nxProfile(),i=document.getElementById('nxWInput'),v=parseFloat(i.value);
+  const kg=fromDisp(v,p.unit);
+  if(!nxAddWeight(kg,{src:'manual'})){nxToast('Enter a realistic weight');return;}
+  i.value='';renderWeight();nxToast('Weight logged');
+}
+function nxDelWeight(d){
+  const list=nxWeights().filter(x=>x.d!==d);nxSave('byob_weights',list);renderWeight();
+}
+function nxSetRange(r){nxRange=r;renderWeight();}
+function nxChartSvg(list,p){
+  if(list.length<2)return '<div class="nx-empty">Log your weight on at least two days to see your trend.</div>';
+  const W=320,H=140,pl=34,pr=8,pt=10,pb=18;
+  const t0=new Date(list[0].d+'T12:00:00').getTime(),t1=new Date(list[list.length-1].d+'T12:00:00').getTime()||t0+1;
+  const vals=list.map(x=>toDisp(x.kg,p.unit));
+  if(p.goalKg)vals.push(toDisp(p.goalKg,p.unit));
+  let lo=Math.min.apply(null,vals),hi=Math.max.apply(null,vals);
+  const padv=Math.max(0.5,(hi-lo)*0.15);lo-=padv;hi+=padv;
+  const X=t=>pl+(t1===t0?0:(t-t0)/(t1-t0))*(W-pl-pr),Y=v=>pt+(1-(v-lo)/(hi-lo))*(H-pt-pb);
+  const pts=list.map(x=>[X(new Date(x.d+'T12:00:00').getTime()),Y(toDisp(x.kg,p.unit))]);
+  // 7-point moving average
+  const ma=list.map((x,i)=>{const a=list.slice(Math.max(0,i-3),i+4);return [pts[i][0],Y(toDisp(a.reduce((s,q)=>s+q.kg,0)/a.length,p.unit))];});
+  const line=a=>a.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+  let g='';
+  for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3,y=Y(v);g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="rgba(255,255,255,0.07)"/><text x="'+(pl-4)+'" y="'+(y+3).toFixed(1)+'" text-anchor="end" fill="#777" font-size="9">'+Math.round(v)+'</text>';}
+  const goal=p.goalKg?'<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(toDisp(p.goalKg,p.unit)).toFixed(1)+'" y2="'+Y(toDisp(p.goalKg,p.unit)).toFixed(1)+'" stroke="#ffd600" stroke-dasharray="4 4" stroke-width="1.2"/>':'';
+  const dots=pts.map(q=>'<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="2.4" fill="#ff7a00"/>').join('');
+  const fmt=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate();};
+  return '<svg viewBox="0 0 '+W+' '+H+'" class="nx-chart" role="img" aria-label="Weight chart">'+g+goal+'<path d="'+line(pts)+'" fill="none" stroke="rgba(255,122,0,0.45)" stroke-width="1.2"/><path d="'+line(ma)+'" fill="none" stroke="#00e676" stroke-width="2.2" stroke-linejoin="round"/>'+dots+'<text x="'+pl+'" y="'+(H-4)+'" fill="#777" font-size="9">'+fmt(t0)+'</text><text x="'+(W-pr)+'" y="'+(H-4)+'" text-anchor="end" fill="#777" font-size="9">'+fmt(t1)+'</text></svg>'+
+    '<div class="nx-legend"><span class="g">Trend</span><span class="o">Weigh-ins</span>'+(p.goalKg?'<span class="y">Goal</span>':'')+'</div>';
+}
+function renderWeight(){
+  const box=document.getElementById('nxWeightBody');if(!box)return;
+  const p=nxProfile(),all=nxWeights(),u=p.unit;
+  let list=all;
+  if(nxRange){const cut=new Date();cut.setDate(cut.getDate()-nxRange);const ck=dayKey(cut);list=all.filter(x=>x.d>=ck);}
+  const cur=all.length?all[all.length-1]:null,first=all.length?all[0]:null,tr=nxTrend(all);
+  const chg=cur&&first&&all.length>1?toDisp(cur.kg-first.kg,u):null;
+  const wk=nxWeekWorkouts();
+  let goalLine='';
+  if(p.goalKg&&cur){
+    const diff=toDisp(cur.kg-p.goalKg,u);
+    if(Math.abs(diff)<0.3)goalLine='Goal reached. Nice work.';
+    else{
+      goalLine=Math.abs(r1(diff)).toFixed(1)+' '+u+(diff>0?' to lose':' to gain')+' to reach '+fmtW(p.goalKg,u)+' '+u;
+      if(tr&&((diff>0&&tr.perWeek<-0.02)||(diff<0&&tr.perWeek>0.02))){const weeks=Math.abs(cur.kg-p.goalKg)/Math.abs(tr.perWeek);if(weeks<156){const eta=new Date();eta.setDate(eta.getDate()+Math.round(weeks*7));goalLine+=' &middot; on pace for '+eta.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});}}
+      else if(tr)goalLine+=' &middot; trending the other way right now';
+    }
+  }
+  box.innerHTML=
+    '<div class="nx-stats"><div><b>'+(cur?fmtW(cur.kg,u):'--')+'</b><span>NOW ('+u.toUpperCase()+')</span></div>'+
+    '<div><b class="'+(chg!=null?(chg<0?'dn':chg>0?'up':''):'')+'">'+(chg!=null?(chg>0?'+':'')+r1(chg).toFixed(1):'--')+'</b><span>SINCE START</span></div>'+
+    '<div><b class="'+(tr?(tr.perWeek<0?'dn':'up'):'')+'">'+(tr?(tr.perWeek>0?'+':'')+r1(toDisp(tr.perWeek,u)).toFixed(1):'--')+'</b><span>PER WEEK</span></div>'+
+    '<div><b>'+wk.count+'</b><span>WORKOUTS / 7D</span></div></div>'+
+    '<div class="nx-chips rng">'+[[30,'30D'],[90,'90D'],[0,'ALL']].map(r=>'<button class="nx-chip'+(nxRange===r[0]?' on':'')+'" onclick="nxSetRange('+r[0]+')">'+r[1]+'</button>').join('')+
+    '<span class="nx-grow"></span><button class="nx-chip'+(u==='lb'?' on':'')+'" onclick="nxSetUnit(\'lb\')">LB</button><button class="nx-chip'+(u==='kg'?' on':'')+'" onclick="nxSetUnit(\'kg\')">KG</button></div>'+
+    nxChartSvg(list,p)+
+    '<div class="nx-logrow"><button class="nx-step" aria-label="Less" onclick="nxStep(-1)">&minus;</button><input id="nxWInput" type="number" inputmode="decimal" step="0.1" placeholder="'+(cur?fmtW(cur.kg,u):u==='lb'?'180.0':'80.0')+'" onkeydown="if(event.key===\'Enter\')nxLogWeight()"><button class="nx-step" aria-label="More" onclick="nxStep(1)">+</button><button class="nx-btn sm" onclick="nxLogWeight()">LOG WEIGHT</button></div>'+
+    '<div class="nx-goalline">'+(goalLine||'Set a goal weight to see your pace.')+' <button class="nx-link" onclick="openGoals()">'+(p.goalKg?'EDIT':'SET GOAL')+'</button></div>'+
+    (all.length?'<div class="nx-lbl">RECENT</div><div class="nx-wlist">'+all.slice(-6).reverse().map(x=>'<div class="nx-wrow"><span>'+esc(x.d)+'</span><b>'+fmtW(x.kg,u)+' '+u+(x.bf?' &middot; '+x.bf+'% BF':'')+'</b><em>'+esc(x.src==='apple-health'?'Apple Health':x.src==='import'?'Imported':x.src==='shortcut'?'Shortcut':'Manual')+'</em><button class="nx-x" aria-label="Delete" onclick="nxDelWeight(\''+esc(x.d)+'\')">&times;</button></div>').join('')+'</div>':'');
+}
+
+// ----- health sync -----
+function nxShortcutLink(){return location.origin+location.pathname+'?weight=WEIGHT&unit=lb&src=shortcut';}
+function nxCopy(text,msg){
+  const done=()=>nxToast(msg||'Copied');
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,()=>nxToast('Copy failed. Press and hold to copy.'));}
+  else{try{const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();done();}catch(e){nxToast('Copy failed');}}
+}
+function openShortcutHelp(){
+  nxSheet('<div class="nx-res-title">APPLE HEALTH SHORTCUT</div>'+
+    '<div class="nx-note">Websites cannot read Apple Health directly, but an iPhone Shortcut can send your latest weight here in one tap, or automatically every morning.</div>'+
+    '<ol class="nx-steps"><li>Open the <b>Shortcuts</b> app and tap <b>+</b>.</li><li>Add <b>Find Health Samples</b>: Type = Weight, Sort by Start Date, Latest First, Limit = 1.</li><li>Add <b>Text</b> and paste the link below. Replace <b>WEIGHT</b> with the <b>Health Samples</b> variable.</li><li>Add <b>Open URLs</b> with that Text.</li><li>For daily sync: Automation tab, <b>+</b>, Time of Day, choose this shortcut, and turn off Ask Before Running.</li></ol>'+
+    '<div class="nx-code" id="nxLinkTxt">'+esc(nxShortcutLink())+'</div>'+
+    '<div class="nx-btnrow"><button class="nx-btn" onclick="nxCopy(nxShortcutLink(),\'Link copied\')">COPY LINK</button><button class="nx-btn ghost" onclick="nxCloseSheet()">CLOSE</button></div>'+
+    '<div class="nx-fine">The link opens in Safari, so use this page in Safari (not a Home Screen icon) to see the logged weight. Use unit=kg in the link if your Health app is in kilograms. Body fat can be added with &amp;bf=18.5.</div>');
+}
+function openAppleImportHelp(){
+  nxSheet('<div class="nx-res-title">IMPORT APPLE HEALTH</div>'+
+    '<ol class="nx-steps"><li>On your iPhone open <b>Health</b>, tap your photo, then <b>Export All Health Data</b>.</li><li>Save <b>export.zip</b> to Files.</li><li>Tap <b>CHOOSE FILE</b> and pick export.zip (or the unzipped export.xml).</li></ol>'+
+    '<div class="nx-note">Your weight history, body fat, height, age, sex and workouts are read on this device. The file is not uploaded anywhere. Large exports can take a minute.</div>'+
+    '<div class="nx-btnrow"><button class="nx-btn" onclick="nxCloseSheet();document.getElementById(\'nxFileHealth\').click()">CHOOSE FILE</button><button class="nx-btn ghost" onclick="nxCloseSheet()">CLOSE</button></div>');
+}
+function nxHealthFileChosen(inp){const f=inp.files&&inp.files[0];inp.value='';if(f)nxImportHealth(f);}
+
+async function nxZipStream(file){
+  const tailLen=Math.min(file.size,65557);
+  const tail=new DataView(await file.slice(file.size-tailLen).arrayBuffer());
+  let eocd=-1;
+  for(let i=tailLen-22;i>=0;i--){if(tail.getUint32(i,true)===0x06054b50){eocd=i;break;}}
+  if(eocd<0)throw new Error('That is not a valid zip file.');
+  const n=tail.getUint16(eocd+10,true),cdSize=tail.getUint32(eocd+12,true),cdOff=tail.getUint32(eocd+16,true);
+  if(cdOff===0xFFFFFFFF||cdSize===0xFFFFFFFF||n===0xFFFF)throw new Error('This export is too large to read as a zip. Unzip it in Files and choose export.xml instead.');
+  const cd=new DataView(await file.slice(cdOff,cdOff+cdSize).arrayBuffer());
+  const dec=new TextDecoder();let p=0,best=null;
+  for(let i=0;i<n&&p+46<=cd.byteLength;i++){
+    if(cd.getUint32(p,true)!==0x02014b50)break;
+    const method=cd.getUint16(p+10,true),csize=cd.getUint32(p+20,true),nlen=cd.getUint16(p+28,true),elen=cd.getUint16(p+30,true),clen=cd.getUint16(p+32,true),loff=cd.getUint32(p+42,true);
+    const name=dec.decode(new Uint8Array(cd.buffer,cd.byteOffset+p+46,nlen));
+    if(/(^|\/)export\.xml$/i.test(name)){if(csize===0xFFFFFFFF||loff===0xFFFFFFFF)throw new Error('This export is too large to read as a zip. Unzip it in Files and choose export.xml instead.');best={method,csize,loff};}
+    p+=46+nlen+elen+clen;
+  }
+  if(!best)throw new Error('export.xml was not found inside that zip.');
+  const lh=new DataView(await file.slice(best.loff,best.loff+30).arrayBuffer());
+  const start=best.loff+30+lh.getUint16(26,true)+lh.getUint16(28,true);
+  const raw=file.slice(start,start+best.csize).stream();
+  if(best.method===0)return raw;
+  if(best.method!==8)throw new Error('Unsupported zip compression.');
+  if(typeof DecompressionStream==='undefined')throw new Error('This browser cannot unzip files. Unzip it in Files and choose export.xml.');
+  try{return raw.pipeThrough(new DecompressionStream('deflate-raw'));}catch(e){throw new Error('This browser cannot unzip files. Unzip it in Files and choose export.xml.');}
+}
+function xmlAttr(tag,name){const m=new RegExp('\\s'+name+'="([^"]*)"').exec(tag);return m?m[1]:null;}
+async function nxParseHealthStream(stream,onProgress){
+  const reader=stream.getReader(),dec=new TextDecoder('utf-8');
+  const out={weights:new Map(),fat:new Map(),workouts:new Map(),height:null,dob:null,sex:null,records:0};
+  const recRe=/<Record\s[^>]*?type="HKQuantityTypeIdentifier(BodyMass|BodyFatPercentage|Height)"[^>]*>/g;
+  const wkRe=/<Workout\s[^>]*>/g,meRe=/<Me\s[^>]*>/;
+  let carry='',bytes=0,lastUi=0;
+  const handle=text=>{
+    let m;recRe.lastIndex=0;
+    while((m=recRe.exec(text))){
+      const tag=m[0],kind=m[1],val=parseFloat(xmlAttr(tag,'value')),unit=xmlAttr(tag,'unit')||'',sd=(xmlAttr(tag,'startDate')||'').slice(0,10),ts=xmlAttr(tag,'startDate')||'';
+      if(!(val>0)||!/^\d{4}-\d{2}-\d{2}$/.test(sd))continue;
+      out.records++;
+      if(kind==='BodyMass'){const kg=unit==='lb'?val*KG_PER_LB:unit==='g'?val/1000:val;const o=out.weights.get(sd);if(!o||ts>o.ts)out.weights.set(sd,{kg,ts});}
+      else if(kind==='BodyFatPercentage'){const o=out.fat.get(sd);const pct=val<=1?val*100:val;if(!o||ts>o.ts)out.fat.set(sd,{pct,ts});}
+      else if(kind==='Height'){const cm=unit==='cm'?val:unit==='m'?val*100:unit==='in'?val*2.54:unit==='ft'?val*30.48:val;if(cm>100&&cm<250&&(!out.height||ts>out.height.ts))out.height={cm,ts};}
+    }
+    wkRe.lastIndex=0;
+    while((m=wkRe.exec(text))){
+      const tag=m[0],sd=(xmlAttr(tag,'startDate')||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(sd))continue;
+      let dur=parseFloat(xmlAttr(tag,'duration'))||0;const du=xmlAttr(tag,'durationUnit')||'min';if(du==='sec')dur/=60;else if(du==='hr')dur*=60;
+      const o=out.workouts.get(sd)||{n:0,min:0};o.n++;o.min+=dur;out.workouts.set(sd,o);
+    }
+    if(!out.dob){const me=meRe.exec(text);if(me){out.dob=xmlAttr(me[0],'HKCharacteristicTypeIdentifierDateOfBirth');const sx=xmlAttr(me[0],'HKCharacteristicTypeIdentifierBiologicalSex')||'';out.sex=/Female/i.test(sx)?'female':/Male/i.test(sx)?'male':null;}}
+  };
+  for(;;){
+    const {value,done}=await reader.read();
+    if(done)break;
+    bytes+=value.length;
+    const text=carry+dec.decode(value,{stream:true});
+    const cut=text.lastIndexOf('<');
+    const tailHasClose=cut>=0&&text.indexOf('>',cut)>=0;
+    const use=tailHasClose?text:text.slice(0,cut>=0?cut:text.length);
+    carry=tailHasClose?'':text.slice(cut>=0?cut:text.length);
+    handle(use);
+    if(onProgress&&bytes-lastUi>8388608){lastUi=bytes;onProgress(bytes);await new Promise(r=>setTimeout(r,0));}
+  }
+  if(carry)handle(carry);
+  return out;
+}
+async function nxImportHealth(file){
+  nxBusy('Reading your Health data…');
+  const setMsg=t=>{const e=document.querySelector('#nxBusy .nx-busy div:last-child');if(e)e.textContent=t;};
+  try{
+    let stream;
+    if(/\.zip$/i.test(file.name)||file.type==='application/zip')stream=await nxZipStream(file);
+    else stream=file.stream();
+    const out=await nxParseHealthStream(stream,b=>setMsg('Reading your Health data… '+Math.round(b/1048576)+' MB'));
+    const list=nxWeights(),have=new Set(list.map(x=>x.d));
+    let added=0;
+    out.weights.forEach((v,d)=>{
+      if(have.has(d)||!(v.kg>=20&&v.kg<=400))return;
+      const f=out.fat.get(d),e={d:d,kg:Math.round(v.kg*100)/100,src:'apple-health'};
+      if(f&&f.pct>0&&f.pct<70)e.bf=Math.round(f.pct*10)/10;
+      list.push(e);added++;
+    });
+    list.sort((a,b)=>a.d<b.d?-1:1);
+    nxSave('byob_weights',list.slice(-3000));
+    const wk=nxWorkouts();let wAdded=0;
+    out.workouts.forEach((v,d)=>{if(!wk[d]){wk[d]={n:v.n,min:Math.round(v.min)};wAdded+=v.n;}});
+    nxSave('byob_workouts',wk);
+    const p=nxProfile();let filled=[];
+    if(!p.heightCm&&out.height){p.heightCm=Math.round(out.height.cm);filled.push('height');}
+    if(!p.sex&&out.sex){p.sex=out.sex;filled.push('sex');}
+    if(!p.age&&out.dob){const y=parseInt(out.dob.slice(0,4),10);if(y>1900)p.age=new Date().getFullYear()-y;if(p.age)filled.push('age');}
+    nxSaveProfile(p);
+    nxSave('byob_health_meta',{last:Date.now(),src:'apple-health',weights:added});
+    nxCloseSheet('nxBusy');
+    renderWeight();renderHealth();renderToday();
+    if(!out.records&&!out.workouts.size)nxSheet('<div class="nx-res-title">NOTHING FOUND</div><div class="nx-note">That file had no weight or workout records. Make sure you chose the Health export (export.zip or export.xml).</div><div class="nx-btnrow"><button class="nx-btn ghost" onclick="nxCloseSheet()">CLOSE</button></div>');
+    else nxSheet('<div class="nx-res-title">HEALTH IMPORTED</div><div class="nx-note">'+added+' new weigh-in'+(added===1?'':'s')+' added'+(wAdded?', '+wAdded+' workouts':'')+(filled.length?'. Filled in your '+filled.join(', ')+'.':'.')+'</div><div class="nx-btnrow"><button class="nx-btn" onclick="nxCloseSheet()">DONE</button></div>');
+  }catch(e){
+    nxCloseSheet('nxBusy');
+    nxSheet('<div class="nx-res-title">IMPORT FAILED</div><div class="nx-note">'+esc((e&&e.message)||'Could not read that file.')+'</div><div class="nx-btnrow"><button class="nx-btn ghost" onclick="nxCloseSheet()">CLOSE</button></div>');
+  }
+}
+function renderHealth(){
+  const el=document.getElementById('nxHealthMeta');if(!el)return;
+  const m=nxLoad('byob_health_meta',null);
+  el.textContent=m&&m.last?'Last import: '+new Date(m.last).toLocaleDateString(undefined,{month:'short',day:'numeric'})+' (Apple Health)':'No health data connected yet.';
+}
+
+// ----- deep link: ?weight=82.1&unit=kg|lb&bf=18&date=YYYY-MM-DD&src=shortcut -----
+function nxHandleDeepLink(){
+  let q;try{q=new URLSearchParams(location.search);}catch(e){return;}
+  if(!q.has('weight'))return;
+  const wstr=String(q.get('weight')||'').replace(',','.');
+  const raw=parseFloat(wstr);
+  // A Shortcut may paste "82.1 kg" or "181.4 lb" straight into the link, so trust a unit written with the number first.
+  const inline=/(kg|kilo|lb|pound)/i.exec(wstr);
+  const unitParam=(q.get('unit')||'').toLowerCase();
+  const unit=inline?(/kg|kilo/i.test(inline[1])?'kg':'lb'):(unitParam==='kg'||unitParam==='lb'?unitParam:nxProfile().unit);
+  const kg=unit==='lb'?raw*KG_PER_LB:raw;
+  const dparam=q.get('date')||'';
+  const dateOk=/^\d{4}-\d{2}-\d{2}$/.test(dparam)&&!isNaN(new Date(dparam+'T12:00:00').getTime());
+  const src=q.get('src')==='health'||q.get('src')==='apple-health'?'apple-health':'shortcut';
+  let ok=false;
+  if(raw>0&&kg>=20&&kg<=400){
+    ok=nxAddWeight(kg,{d:dateOk?dparam:dayKey(),src:src,bf:parseFloat(q.get('bf'))||0});
+    if(ok)nxSave('byob_health_meta',{last:Date.now(),src:'apple-health',weights:1});
+  }
+  try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
+  setTimeout(()=>{
+    try{const b=document.querySelectorAll('.nav-btn')[2];switchTab('diet',b);}catch(e){}
+    renderWeight();renderHealth();
+    nxToast(ok?'Logged '+r1(toDisp(kg,nxProfile().unit)).toFixed(1)+' '+nxProfile().unit+' from your phone':'That weight link was not valid',5000);
+  },900);
+}
+
+function nxInit(){
+  renderToday();renderWeight();renderHealth();
+  nxHandleDeepLink();
+}
+document.addEventListener('DOMContentLoaded',nxInit);
+
 // --- MUSIC ---------------------------------------------------
 function setMusicSource(src){
   musicSrc=src;
@@ -1270,6 +3219,7 @@ function setMusicSource(src){
   if(src!=='youtube'&&ytPlayer&&ytPlayer.pauseVideo)ytPlayer.pauseVideo();
   if(src!=='local')localAudio.pause();
   document.getElementById('musicNowPlaying').textContent=src.charAt(0).toUpperCase()+src.slice(1)+' selected';
+  try{embedHint();}catch(e){}
 }
 function playMusicSrc(){
   if(musicSrc==='builtin')bgMusic.play().catch(()=>{});
@@ -1313,6 +3263,7 @@ function playLocalTrack(){if(localTracks[localIdx]){localAudio.src=localTracks[l
 function loadYT(){
   let v=document.getElementById('ytInput').value.trim();if(!v)return;
   if(!ytReady){
+    ensureYTApi();
     const el=document.getElementById('ytError');
     el.textContent='YouTube player loading… tap LOAD again in a moment.';el.style.display='block';
     setTimeout(loadYT,1500);return;
@@ -1400,9 +3351,10 @@ function startDrill(id, name, audioUrl, cardNum) {
   drillPaused = false;
 
   // Setup audio
-  if (drillAudio) { drillAudio.pause(); drillAudio = null; }
+  if (drillAudio) { drillAudio.pause(); try{untapElement(drillAudio);}catch(e){} drillAudio = null; }
   drillAudio = new Audio(audioUrl);
   drillAudio.volume = 1.0;
+  const drillTapped = (typeof mixer!=='undefined'&&mixer) ? tapSafely(drillAudio) : Promise.resolve();
   drillAudio.addEventListener('ended', onDrillSongEnd);
   drillAudio.addEventListener('loadedmetadata', () => { drillSongDuration = drillAudio.duration || 0; });
 
@@ -1414,7 +3366,7 @@ function startDrill(id, name, audioUrl, cardNum) {
   drillRunning = true;
   drillLastTick = Date.now();
   drillIntervalId = setInterval(drillTick, 250);
-  drillAudio.play().catch(() => {});
+  { const da = drillAudio; drillTapped.then(()=>{ if (da === drillAudio) da.play().catch(() => {}); }, ()=>{ if (da === drillAudio) da.play().catch(() => {}); }); }
   if (typeof initAudio === 'function') initAudio();
   bellSound(1);
   vib([200, 50, 200]);
@@ -1522,9 +3474,9 @@ function stopDrill() {
 }
 
 // --- HABITS LOGIC ----------------------------------------------
-let myHabits = [];
+var myHabits = [];
 function getTodayStr() {
-  return new Date().toLocaleDateString('en-CA', {timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone});
+  const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
 let todayStr = getTodayStr();
 
@@ -1663,12 +3615,26 @@ document.getElementById('btnFlip').addEventListener('click',function(){
 });
 </script>
 
+<script>
+// Offline-capable app shell + home-screen shortcuts
+(function(){
+  try{const q=new URLSearchParams(location.search);if(q.get('action')==='scan'){window.addEventListener('DOMContentLoaded',function(){const b=document.querySelectorAll('.nav-btn')[2];if(b)switchTab('diet',b);});}}catch(e){}
+  if(!('serviceWorker' in navigator))return;
+  const ok=location.protocol==='https:'||(location.hostname==='localhost'&&/[?&]sw=1/.test(location.search));
+  if(!ok)return;
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+})();
+</script>
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, signInWithPopup, GoogleAuthProvider, OAuthProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-
-window.addEventListener('load',function(){
+// Firebase (~690 KB) is loaded only after the app is up and the browser is idle, so the timer is interactive immediately.
+const FB='https://www.gstatic.com/firebasejs/10.12.0/';
+let fbPromise=null;
+function fbInit(){
+  if(fbPromise)return fbPromise;
+  fbPromise=(async function(){
+  const [{ initializeApp },
+         { getAuth, signInWithPopup, GoogleAuthProvider, OAuthProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged },
+         { getFirestore, doc, setDoc, getDoc }] = await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-auth.js'),import(FB+'firebase-firestore.js')]);
   const firebaseConfig = {
     apiKey:"AIzaSyBhuI7I_R7d07xoJEOb48yvVqW31fNg_rE",
     authDomain:"gen-lang-client-0040180979.firebaseapp.com",
@@ -1788,7 +3754,7 @@ window.addEventListener('load',function(){
       document.getElementById('userName').textContent=user.displayName||'BYOB Fighter';
       document.getElementById('userEmail').textContent=user.email||'';
       const av=document.getElementById('userAvatar');
-      if(user.photoURL){ av.src=user.photoURL; av.style.display='block'; }else av.src='https://res.cloudinary.com/dzqxce5hv/image/upload/v1777141186/BYOB_GOLDEN_LOGO_rlznqa.png';
+      if(user.photoURL){ av.src=user.photoURL; av.style.display='block'; }else av.src='icons/logo-96.webp';
       try{await setDoc(doc(db, `users/${user.uid}/settings/core`), {updatedAt:new Date().toISOString()},{merge:true});}catch(e){}
       if(typeof window.loadHabits === 'function') window.loadHabits();
     }else{
@@ -1804,7 +3770,15 @@ window.addEventListener('load',function(){
       }
     }
   });
+  })().catch(function(e){fbPromise=null;console.warn('Sign-in is unavailable offline',e);});
+  return fbPromise;
+}
+// Buttons pressed before Firebase has loaded wait for it, then run the real handler.
+['doGoogleSignIn','doAppleSignIn','doEmailSignIn','doEmailSignUp','doSignOut'].forEach(function(n){
+  window[n]=function(){const stub=window[n];return fbInit().then(function(){if(window[n]!==stub)window[n]();});};
 });
+function fbIdle(){ if('requestIdleCallback' in window)requestIdleCallback(fbInit,{timeout:5000}); else setTimeout(fbInit,3000); }
+if(document.readyState==='complete')fbIdle(); else window.addEventListener('load',fbIdle);
 </script>
 </body>
 </html>

@@ -136,15 +136,21 @@ export const ProjectIntake: React.FC<Props> = ({ isOpen, onClose, serviceId, ser
 
   const submitBrief = async () => {
     setSubmitting(true);
+    setError('');
     try {
-      await fetch('/api/intake-submit', {
+      const res = await fetch('/api/intake-submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ path, pathLabel: path ? PATH_LABELS[path] : 'Project', answers, name, email, phone, brief, serviceName }),
       });
-      setStep('done');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        setError(data.error || 'We could not send your brief. Please email info@swrvonthego.pro');
+      } else {
+        setStep('done');
+      }
     } catch {
-      setStep('done'); // still complete even if email fails
+      setError('Connection error. Please email info@swrvonthego.pro');
     }
     setSubmitting(false);
   };
@@ -319,6 +325,7 @@ export const ProjectIntake: React.FC<Props> = ({ isOpen, onClose, serviceId, ser
                 style={{ background: 'rgba(255,255,255,0.03)', border: `1px solid ${BORDER}`, color: 'rgba(255,255,255,0.65)', fontFamily: 'monospace', maxHeight: 300, overflowY: 'auto' }}>
                 {brief}
               </div>
+              {error && <p className="text-red-400 text-xs mt-2">{error}</p>}
             </div>
           )}
 
