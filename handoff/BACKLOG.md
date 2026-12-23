@@ -12,13 +12,12 @@ Order matters. Do P0 first. Each item: ship on a branch, test, then deploy.
    site for Brand Plan Consultation (date, details, signature, Stripe checkout,
    promo code, order complete, booking email). Ask the owner for the live test
    promo code; it is not in this repo on purpose.
-3. ~~Fix the Zion booking page deposit link.~~ DONE on branch
-   `fix/zion-deposit-catalog-price` (not yet deployed; rebased on `origin/main`).
-   The old fixed link was already replaced at `2e7e7ef`: `depositUrl` is
-   `/api/deposit`, which mints a Stripe Checkout session at
-   `PAYMENT_CONFIG.stripe.depositAmount` ($100). The branch makes the Zion page
-   POST its booker email, name and event date to `/api/deposit`, shows the amount
-   from config everywhere, and shows a clear fallback if checkout cannot open.
+3. ~~Fix the Zion booking page deposit link.~~ DONE and LIVE in `d7ff119` (PR #6,
+   Dec 23). `depositUrl` is `/api/deposit`, which mints a Stripe Checkout session
+   at `PAYMENT_CONFIG.stripe.depositAmount` ($100). The Zion page POSTs its booker
+   email, name and event date, shows the amount from config, and shows a clear
+   fallback if checkout cannot open. Verified live: `/api/deposit` returns 302 to
+   the $100 Stripe Checkout. A real paid deposit is still untested.
 4. Delete test records: the "AUDIT TEST ignore" bookings for Dec 21 and Dec 31,
    test intake and booked emails, a $0 test order and test customer in Stripe.
 5. Add uptime and failure alerts: a monitor on `/api/health`, and a daily summary of
@@ -33,6 +32,13 @@ Order matters. Do P0 first. Each item: ship on a branch, test, then deploy.
 7. `/admin` is linked in the public footer. Remove the link, confirm login has rate
    limiting and a lockout, and add a second factor if possible.
 8. Verify the Stripe webhook signature check is on and `STRIPE_WEBHOOK_SECRET` is set.
+   CHECKED Dec 23: code checks the signature (HMAC-SHA256, 5-minute tolerance)
+   and rejects unsigned or bad-signature POSTs with 400 "Invalid signature". A
+   missing secret returns 503, and the live endpoint returns 400, so the secret
+   is set. Still needs the owner in the Stripe dashboard: confirm the endpoint is
+   `https://swrvonthego.pro/api/stripe-webhook` and subscribes to
+   `checkout.session.completed` (plus `invoice.paid` and
+   `customer.subscription.deleted`).
 9. Confirm file uploads (`/api/upload`) enforce type and size limits and require the
    upload token.
 
@@ -40,7 +46,8 @@ Order matters. Do P0 first. Each item: ship on a branch, test, then deploy.
 
 10. ~~One production branch.~~ DONE Dec 23: `main` is the only production branch
     and live commit. `claude/deploy-cloudflare-pages-xirf0j` is set to the same
-    commit (52e60da) and must not drift. A push to either branch deploys, so base
+    commit (`d7ff119` on `main`, `02c1b05` on the second branch, same tree) and
+    must not drift. A push to either branch deploys, so base
     all work on `origin/main` and merge `origin/main` in before any push.
 11. ~~Legal name leftovers: `modules/roadmap/config.ts` (`founderTitle`) and the
     header comment in `public/robots.txt`.~~ DONE in 52e60da (replaced with SWRV

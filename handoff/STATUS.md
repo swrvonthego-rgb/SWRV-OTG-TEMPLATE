@@ -3,8 +3,9 @@
 ## Live now
 
 - Site: https://swrvonthego.pro.
-- `main` is the only production branch. Live commit: `52e60da`.
-  `claude/deploy-cloudflare-pages-xirf0j` is set to the same commit.
+- `main` is the only production branch. Live commit: `d7ff119`.
+  `claude/deploy-cloudflare-pages-xirf0j` carries the same tree (`02c1b05`,
+  the non-merge commit from the same PR).
 - A push to either branch deploys through GitHub Actions. An earlier push to `main`
   wiped the intake fix because the two branches had drifted. Never let them drift.
   Base all work on `origin/main` and merge `origin/main` into your branch before
@@ -26,6 +27,20 @@
   checkout, not "50% deposit"; the booking confirmed page no longer says
   "deposit"; the legal name is removed from `public/robots.txt` and
   `modules/roadmap/config.ts`.
+- Fixed and live (`d7ff119`, PR #6): Zion booking deposit. The Zion booking page
+  POSTs the booker email, name and event date to `/api/deposit`, which mints a
+  Stripe Checkout session at `PAYMENT_CONFIG.stripe.depositAmount` ($100).
+  Verified live: `GET https://swrvonthego.pro/api/deposit` returns 302 to the
+  $100 Stripe Checkout. The page shows the amount from config and an email
+  fallback (`info@swrvonthego.pro`) if checkout cannot open.
+- Stripe webhook signature check (checked live Dec 23): unsigned or bad-signature
+  POSTs to `/api/stripe-webhook` return 400 "Invalid signature"; a missing
+  `STRIPE_WEBHOOK_SECRET` would return 503 "Webhook not configured". So the check
+  is on and the secret is set. The webhook marks the booking confirmed when a
+  `checkout.session.completed` event has `metadata.type = booking_deposit` and
+  matches an open `hold` booking by email. Not verified from here: the Stripe
+  dashboard endpoint must point at `https://swrvonthego.pro/api/stripe-webhook`
+  and subscribe to `checkout.session.completed`.
 - Legal name removed earlier from the footer, page copyright, console message and
   the chat and Roadmap AI prompts.
 - Promo codes: Stripe Checkout sessions for deposits now allow promotion codes.
@@ -41,12 +56,14 @@
   on the live site.
 - `/api/booked-dates` only blocks event orders by design. Add consultations only
   if the owner wants that.
-- Zion booking page deposit: the old fixed Stripe link is gone since `2e7e7ef`
-  (`depositUrl` = `/api/deposit`, minted at `depositAmount` = $100). Branch
-  `fix/zion-deposit-catalog-price` (not deployed) is rebased on `origin/main`. It
-  POSTs the booker email, name and event date to `/api/deposit`, removes the last
-  hardcoded "$100" text, and shows a clear email fallback if checkout cannot
-  open.
+- Zion booking deposit is now deployed (`d7ff119`). A real paid deposit has
+  not been tested on the live site; it needs the owner to pay or use a live
+  promo code. The Stripe dashboard endpoint and event subscription still need
+  the owner's check (see above).
+- Stale copy only, no money effect: the Zion inquiry owner email still says
+  "There's no payment webhook wired up yet", and the `saveBooking` comment says
+  the same. The webhook is now wired. The owner alert for an unmatched deposit
+  still says "$100 deposit paid" as fixed text.
 - Test records need deleting: the "AUDIT TEST ignore" bookings for Dec 21 and
   Dec 31, test intake and booked emails, a $0 test order and test customer in
   Stripe, plus the test intake email in info@swrvonthego.pro.
@@ -60,5 +77,7 @@
 - `claude/deploy-cloudflare-pages-xirf0j`: set to the same commit as `main`.
   Do not let it drift.
 - `handoff/freebuff`: this handoff. Not deployed.
-- `fix/zion-deposit-catalog-price`: Zion deposit fix and doc update. Not deployed.
+- `fix/zion-deposit-catalog-price`: Zion deposit fix. Merged to `main` as
+  `d7ff119` and deployed.
+- `docs/live-status-d7ff119`: this handoff update only. Docs changed, no code.
 - `recovery/all-work`, `fix/intake-live`: older recovery and intake lines.
