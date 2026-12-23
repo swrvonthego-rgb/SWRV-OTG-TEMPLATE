@@ -11,7 +11,7 @@ styles. Change a module without touching the others.
 | Roadmap | `modules/roadmap/`, route `/roadmap`, `/vision/:slug`, worker `/api/roadmap`, `/api/save-progress`, `/api/load-progress` | Vision test, AI blueprint, saved progress. |
 | Quotes (Clients on the Go) | `quotes.ts`, `pages/QuotePage.tsx`, route `/quote/:slug` | One entry per client music quote. See rules in AGENTS.md. |
 | Zion suite | `modules/zion/`, `pages/ZionSuitePage.tsx`, route `/zionswrvbirdsong`, worker `/api/zion-booking`, `/api/deposit` | Zion booking page. Deposit is minted by `/api/deposit` at `PAYMENT_CONFIG.stripe.depositAmount`. |
-| Family | `pages/FamilyPage.tsx`, `modules/byob/`, `modules/birdsong/` | Sibling brands (BYOB, Birdsong, Bible). |
+| Family | `pages/FamilyPage.tsx`, `modules/byob/`, `modules/birdsong/` | Sibling brands (BYOB, Birdsong, Bible). The Birdsong overlay includes the Straw Phonation & Falsetto lesson in `modules/birdsong/phonation/` (own config, copy, translations, CSS and student tracker). |
 | Shop and About | `modules/shop/`, `pages/AboutShopContactPage.tsx`, route `/about` | Story, merch link, contact form (`ContactSchedule.tsx`). |
 | Delivery and reviews | `pages/DeliveryPage.tsx`, `pages/ReviewPage.tsx`, routes `/delivered/:token`, `/review/:token` | Client receives finished work, approves, pays balance and tips, leaves a review. |
 | Admin | `modules/admin/`, route `/admin`, worker `/api/admin/*` | Orders, bookings, submissions, deliveries, reviews, settings (Stripe key entry lives here). |
