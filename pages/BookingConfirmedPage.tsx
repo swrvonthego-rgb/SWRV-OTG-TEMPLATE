@@ -31,7 +31,7 @@ export const BookingConfirmedPage: React.FC = () => {
         <p className="text-sm leading-relaxed mb-8" style={{ color: 'rgba(255,255,255,0.55)' }}>
           {monthly
             ? "Your first month is paid and your plan is active. A welcome email is on its way, and we'll reach out within one business day to set up access and plan your content."
-            : 'Your deposit went through and a confirmation email is on its way. Stripe will invoice the remaining balance automatically — nothing else for you to do right now.'}
+            : 'Your payment went through and a confirmation email is on its way. If there is a balance, Stripe will invoice it automatically. Nothing else for you to do right now.'}
         </p>
         {roadmapNext && (
           <div className="text-left rounded-2xl p-5 mb-8" style={{ background: 'rgba(200,168,75,0.08)', border: '1px solid rgba(200,168,75,0.3)' }}>
